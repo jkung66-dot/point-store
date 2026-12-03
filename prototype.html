@@ -512,6 +512,8 @@ document.addEventListener('input', (e) => {
   if (k) S.dials[k] = Number(e.target.value);
 });
 
+const m = location.hash.match(/step=(\d)/);
+if (m) { const n = Math.min(7, Math.max(1, Number(m[1]))) - 1; S.step = n; S.reached = n; }
 render();
 </script>
 </body>

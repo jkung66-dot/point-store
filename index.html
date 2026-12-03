@@ -92,10 +92,17 @@
     box-shadow: 0 16px 40px rgba(27, 27, 25, 0.08);
     background: var(--paper);
   }
+  .btn.sm { height: 36px; padding: 0 14px; font-size: 13px; }
+  .trylink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; color: var(--accent); font-weight: 700; text-decoration: none; }
+  .trylink:hover { text-decoration: underline; }
+  .cta { margin: 0 0 80px; padding: 40px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; text-align: center; }
+  .cta h3 { margin: 0 0 8px; font-size: 26px; }
+  .cta p { margin: 0 auto 24px; max-width: 560px; color: var(--muted); }
   footer { border-top: 1px solid var(--line); padding: 40px 0 56px; font-size: 14px; color: var(--muted); }
   footer p { margin: 0 0 6px; }
   @media (max-width: 640px) {
     .brand span { display: none; }
+    header.top .badge { display: none; }
     .hero { padding: 56px 0 48px; }
   }
 </style>
@@ -105,7 +112,7 @@
 <header class="top">
   <div class="wrap">
     <div class="brand"><b>TPF</b><span>TopPoint Foundry</span></div>
-    <span class="badge">概念設計 · 開發進行中</span>
+    <div style="display:flex;align-items:center;gap:12px"><span class="badge">概念設計 · 開發進行中</span><a class="btn sm" href="prototype.html">試用原型</a></div>
   </div>
 </header>
 
@@ -164,6 +171,7 @@
         <h3>架構：揀模型大細</h3>
         <p>由輕巧到進階三種大細，再揀由零開始，定係由一個已審核嘅基礎模型出發。</p>
         <img class="shot" src="images/step1.png" alt="第 1 步架構畫面：三種模型大細，以及由零開始或用已審核種子兩個起點" loading="lazy" width="1280" height="800">
+        <a class="trylink" href="prototype.html#step=1">喺原型試呢一步 →</a>
       </article>
 
       <article class="step" id="step2">
@@ -171,6 +179,7 @@
         <h3>語言：佢講咩語言</h3>
         <p>可以揀多過一種語言，再定一個主要語言，右邊即時預覽佢點打招呼。</p>
         <img class="shot" src="images/step2.png" alt="第 2 步語言畫面：語言選擇格同主要語言" loading="lazy" width="1280" height="800">
+        <a class="trylink" href="prototype.html#step=2">喺原型試呢一步 →</a>
       </article>
 
       <article class="step" id="step3">
@@ -178,6 +187,7 @@
         <h3>知識包：揀佢要學咩</h3>
         <p>每個知識包都係一份整理好、有清楚來源嘅訓練數據。私人資料只會留喺本機。</p>
         <img class="shot" src="images/step3.png" alt="第 3 步知識包畫面：知識包列表同已揀清單" loading="lazy" width="1280" height="800">
+        <a class="trylink" href="prototype.html#step=3">喺原型試呢一步 →</a>
       </article>
 
       <article class="step" id="step4">
@@ -185,6 +195,7 @@
         <h3>人格：佢係咩性格</h3>
         <p>揀一個性格做起點，再微調語氣、回答長度同幽默感，右邊預覽語氣變化。</p>
         <img class="shot" src="images/step4.png" alt="第 4 步人格畫面：四種性格卡、微調滑桿同對話預覽" loading="lazy" width="1280" height="800">
+        <a class="trylink" href="prototype.html#step=4">喺原型試呢一步 →</a>
       </article>
 
       <article class="step" id="step5">
@@ -192,6 +203,7 @@
         <h3>思維：佢點樣諗嘢</h3>
         <p>決定回答前會唔會先推理，同埋遇到唔肯定嘅嘢點樣處理。</p>
         <img class="shot" src="images/step5.png" alt="第 5 步思維畫面：三種思考模式同思考預覽" loading="lazy" width="1280" height="800">
+        <a class="trylink" href="prototype.html#step=5">喺原型試呢一步 →</a>
       </article>
 
       <article class="step" id="step6">
@@ -199,6 +211,7 @@
         <h3>工具：俾佢用咩工具</h3>
         <p>全部工具預設關閉，你開邊樣先有邊樣；每次使用前都會先問你。</p>
         <img class="shot" src="images/step6.png" alt="第 6 步工具畫面：四個工具開關" loading="lazy" width="1280" height="800">
+        <a class="trylink" href="prototype.html#step=6">喺原型試呢一步 →</a>
       </article>
 
       <article class="step" id="step7">
@@ -206,7 +219,13 @@
         <h3>預覽及確認：發出出世紙</h3>
         <p>最後檢查所有設定。完成後系統會自動發出出世紙，封簽之後只讀，冇人可以修改。</p>
         <img class="shot" src="images/step7.png" alt="第 7 步確認畫面：設定總覽同出世紙預覽" loading="lazy" width="1280" height="800">
+        <a class="trylink" href="prototype.html#step=7">喺原型試呢一步 →</a>
       </article>
+      <div class="cta">
+        <h3>自己撳一次</h3>
+        <p>由第 1 步行到第 7 步，揀完設定之後撳「確認並開始鑄造」，睇下佢點樣一步步生成模型同出世紙。</p>
+        <a class="btn" href="prototype.html">開始試用互動原型</a>
+      </div>
     </div>
   </section>
 </main>
