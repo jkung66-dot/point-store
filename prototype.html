@@ -280,7 +280,7 @@ const VIEWS = [
   },
   // 3知識包
   () => ({
-    main: head(3, '揀你嘅模型要學咩', 'Point Store（PTS） 入面每個知識包都係一份整理好、有清楚來源嘅訓練數據。揀幾多個都得。') +
+    main: head(3, '揀你嘅模型要學咩', 'Point Store（PTS）入面每個知識包都係一份整理好、有清楚來源嘅訓練數據。揀幾多個都得。') +
       `<div class="pills" role="group" aria-label="篩選">${FILTERS.map(([id, label]) => `
         <button type="button" class="pill ${S.filter === id ? 'on' : ''}" aria-pressed="${S.filter === id}" data-act="filter" data-id="${id}" style="font-size:13px;min-height:36px">${label}</button>`).join('')}</div>
       <div style="display:flex;flex-direction:column;gap:10px">${PACKS.filter((p) => S.filter === 'all' || p.k === S.filter).map((p) => `
