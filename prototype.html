@@ -110,7 +110,7 @@
   .act-log .ld { font-size: 12px; color: var(--muted); }
   .act-log li.now .lt > span:first-child { font-weight: 700; }
   .act-log .lt-time { font-family: 'Space Grotesk', sans-serif; font-size: 12px; color: var(--muted); }
-  footer.bar { height: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px; border-top: 1px solid var(--line); background: var(--paper); }
+  footer.bar { position: sticky; bottom: 0; z-index: 5; height: 72px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px; border-top: 1px solid var(--line); background: var(--paper); }
   .btn { min-height: 44px; padding: 0 22px; border-radius: 10px; font-size: 14px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
   .btn.ghost { border: 1px solid var(--line2); background: transparent; color: var(--ink); }
   .btn.primary { border: none; background: var(--accent); color: #fff; font-weight: 700; }
@@ -407,7 +407,7 @@ function render() {
   $('nav').innerHTML = `<span class="cap">七步完成你嘅模型</span>` + STEPS.map((label, i) => {
     const done = i < S.step || (S.phase === 'sealed');
     const cur = i === S.step && S.phase !== 'sealed';
-    const locked = i > S.reached || S.phase !== 'wizard';
+    const locked = S.phase !== 'wizard';
     return `<button type="button" class="stepbtn ${done ? 'done' : ''} ${cur ? 'cur' : ''}" data-act="goto" data-id="${i}" ${locked ? 'disabled' : ''} ${cur ? 'aria-current="step"' : ''}>
       <span class="dot">${done ? '✓' : i + 1}</span><span>${label}</span></button>`;
   }).join('');
@@ -418,7 +418,9 @@ function render() {
 
   let left = S.step === 0 ? `<a class="btn ghost" href="./">返回介紹</a>` : `<button type="button" class="btn ghost" data-act="back">上一步：${STEPS[S.step - 1]}</button>`;
   let right = S.step < 6 ? `<button type="button" class="btn primary" data-act="next" ${canNext() ? '' : 'disabled'}>下一步：${STEPS[S.step + 1]}</button>`
-    : `<button type="button" class="btn primary" data-act="build">確認並開始鑄造</button>`;
+    : (S.langs.size && S.packs.size
+      ? `<button type="button" class="btn primary" data-act="build">確認並開始鑄造</button>`
+      : `<span class="warn">${S.langs.size ? '' : '未揀語言。'}${S.packs.size ? '' : '未揀知識包。'}返去補返先可以開始。</span>`);
   if (S.phase === 'building') { left = '<span></span>'; right = `<button type="button" class="btn primary" disabled>鑄造中…</button>`; }
   if (S.phase === 'sealed') { left = `<a class="btn ghost" href="./">返回介紹</a>`; right = `<button type="button" class="btn primary" data-act="restart">再鑄一個</button>`; }
   $('bar').innerHTML = left + right;
