@@ -157,7 +157,7 @@ const SIZES = [
   { id: 'l', tag: '約 2B', name: '進階', desc: '知識面最闊，但需要最強嘅電腦同最長時間。' }
 ];
 const ORIGINS = [
-  { id: 'scratch', name: '由零開始', desc: '一張白紙，完全按你揀嘅 PTS 訓練。' },
+  { id: 'scratch', name: '由零開始', desc: '一張白紙，完全按你揀嘅知識包訓練。' },
   { id: 'seed', name: '用已審核種子', desc: '由一個經過審核嘅基礎模型出發，訓練較快。' }
 ];
 const LANGS = [
@@ -193,7 +193,7 @@ const MODES = [
 ];
 const HABITS = [
   { id: 'unsure', label: '唔肯定時直接講「我唔肯定」，唔好估' },
-  { id: 'source', label: '回答時講明資料嚟自邊個 PTS' }
+  { id: 'source', label: '回答時講明資料嚟自邊個知識包' }
 ];
 const TOOLS = [
   { id: 'calc', name: '計數機', desc: '遇到計數題用真正嘅計數機計，唔靠估。', scope: '只喺本機運行' },
@@ -275,12 +275,12 @@ const VIEWS = [
       side: `<span class="label" style="font-size:13px">預覽</span>
         <div class="bubble me">你好！</div>
         ${p ? `<div class="bubble bot">${p.greet}</div>` : ''}
-        <p class="note">預覽只示範語言，實際表現視乎所揀 PTS。</p>`
+        <p class="note">預覽只示範語言，實際表現視乎所揀知識包。</p>`
     };
   },
-  // 3 PTS
+  // 3知識包
   () => ({
-    main: head(3, '揀你嘅模型要學咩', '每個 PTS 都係一份整理好、有清楚來源嘅訓練數據。揀幾多個都得。') +
+    main: head(3, '揀你嘅模型要學咩', 'PTS 入面每個知識包都係一份整理好、有清楚來源嘅訓練數據。揀幾多個都得。') +
       `<div class="pills" role="group" aria-label="篩選">${FILTERS.map(([id, label]) => `
         <button type="button" class="pill ${S.filter === id ? 'on' : ''}" aria-pressed="${S.filter === id}" data-act="filter" data-id="${id}" style="font-size:13px;min-height:36px">${label}</button>`).join('')}</div>
       <div style="display:flex;flex-direction:column;gap:10px">${PACKS.filter((p) => S.filter === 'all' || p.k === S.filter).map((p) => `
@@ -289,10 +289,10 @@ const VIEWS = [
           <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px"><span class="t" style="font-size:15px">${p.name}</span><span class="d">${p.desc}</span></span>
           <span class="tag">${p.kind}</span><span style="font-size:12px;color:var(--muted);width:64px;text-align:right">${p.lang}</span>
         </button>`).join('')}</div>
-      ${S.packs.size ? '' : '<p class="warn">最少要揀一個 PTS 先可以繼續。</p>'}`,
-    side: `<span class="label" style="font-size:13px">已揀 ${S.packs.size} 個 PTS</span>
+      ${S.packs.size ? '' : '<p class="warn">最少要揀一個知識包先可以繼續。</p>'}`,
+    side: `<span class="label" style="font-size:13px">已揀 ${S.packs.size} 個知識包</span>
       ${names(PACKS, S.packs).map((n) => `<div class="chosen">${n}</div>`).join('')}
-      <p class="note">數據量：[系統自動計算]<br>預計訓練時間：[視乎硬件]<br>所揀 PTS 會寫入模型嘅出世紙。</p>`
+      <p class="note">數據量：[系統自動計算]<br>預計訓練時間：[視乎硬件]<br>所揀知識包會寫入模型嘅出世紙。</p>`
   }),
   // 4 人格
   () => ({
@@ -308,7 +308,7 @@ const VIEWS = [
     side: `<span class="label" style="font-size:13px">對話預覽</span>
       <div class="bubble me">聽日去行山，有咩要準備？</div>
       <div class="bubble bot">${esc(find(PERSONAS, S.persona).reply)}</div>
-      <p class="note">預覽只示範語氣，實際回答視乎 PTS 同訓練結果。</p>`
+      <p class="note">預覽只示範語氣，實際回答視乎知識包同訓練結果。</p>`
   }),
   // 5 思維
   () => ({
@@ -351,7 +351,7 @@ const VIEWS = [
     const summary = [
       ['架構', `${find(SIZES, S.size).name}（${find(SIZES, S.size).tag}）· ${find(ORIGINS, S.origin).name}`],
       ['語言', names(LANGS, S.langs).join('、') + `（主要：${find(LANGS, S.primary)?.name || '—'}）`],
-      ['PTS', names(PACKS, S.packs).join('、')],
+      ['知識包', names(PACKS, S.packs).join('、')],
       ['人格', find(PERSONAS, S.persona).name],
       ['思維', find(MODES, S.mode).name],
       ['工具', S.tools.size ? names(TOOLS, S.tools).join('、') : '冇']
@@ -393,7 +393,7 @@ const VIEWS = [
         <dl>
           <dt>證書編號</dt><dd style="font-family:'Space Grotesk',sans-serif;font-size:12px">${sealed ? S.certId : 'tpfbc_[時間]_[編號]'}</dd>
           <dt>出世方式</dt><dd>${find(ORIGINS, S.origin).name}</dd>
-          <dt>PTS</dt><dd>${S.packs.size} 個</dd>
+          <dt>知識包</dt><dd>${S.packs.size} 個</dd>
           <dt>模型指紋</dt><dd style="color:var(--muted)">${sealed ? '[示範：實際產品會寫入權重檔嘅 SHA-256]' : '完成後自動寫入'}</dd>
           <dt>狀態</dt><dd>${sealed ? '已封簽，只讀' : '開放中，完成後封簽'}</dd>
         </dl><hr>
@@ -420,7 +420,7 @@ function render() {
   let right = S.step < 6 ? `<button type="button" class="btn primary" data-act="next" ${canNext() ? '' : 'disabled'}>下一步：${STEPS[S.step + 1]}</button>`
     : (S.langs.size && S.packs.size
       ? `<button type="button" class="btn primary" data-act="build">確認並開始鑄造</button>`
-      : `<span class="warn">${S.langs.size ? '' : '未揀語言。'}${S.packs.size ? '' : '未揀 PTS。'}返去補返先可以開始。</span>`);
+      : `<span class="warn">${S.langs.size ? '' : '未揀語言。'}${S.packs.size ? '' : '未揀知識包。'}返去補返先可以開始。</span>`);
   if (S.phase === 'building') { left = '<span></span>'; right = `<button type="button" class="btn primary" disabled>鑄造中…</button>`; }
   if (S.phase === 'sealed') { left = `<a class="btn ghost" href="./">返回介紹</a>`; right = `<button type="button" class="btn primary" data-act="restart">再鑄一個</button>`; }
   $('bar').innerHTML = left + right;
@@ -434,10 +434,10 @@ function go(step) {
 // 示範用步驟：秒數只係動畫長度，唔代表實際時間
 const TASKS = [
   { name: '讀取設定', detail: '架構、語言、人格同工具設定', ms: 900 },
-  { name: '檢查 PTS 格式', detail: '逐行確認數據可以讀取', ms: 1400 },
-  { name: '掃描 PTS 內容', detail: '搵可疑字眼同重複內容', ms: 1600 },
+  { name: '檢查知識包格式', detail: '逐行確認數據可以讀取', ms: 1400 },
+  { name: '掃描知識包內容', detail: '搵可疑字眼同重複內容', ms: 1600 },
   { name: '準備訓練', detail: '建立模型結構，分配電腦資源', ms: 1200 },
-  { name: '訓練模型', detail: '學習所揀 PTS，呢步通常最耐', ms: 3600 },
+  { name: '訓練模型', detail: '學習所揀知識包，呢步通常最耐', ms: 3600 },
   { name: '套用人格同思維設定', detail: '調整語氣同推理習慣', ms: 1300 },
   { name: '計算模型指紋', detail: '為權重檔生成獨一無二嘅識別碼', ms: 1000 },
   { name: '生成並封簽出世紙', detail: '寫入記錄，封簽後只讀', ms: 1000 }
