@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TPF · 七步嚮導概念設計</title>
+<meta name="description" content="TPF（TopPoint Foundry）七步嚮導概念設計：數據可以共享，模型屬於你。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #F4F1EA;
+    --paper: #FBFAF6;
+    --ink: #1B1B19;
+    --muted: #5E5A50;
+    --line: #DDD8CC;
+    --accent: #0E5C50;
+    --accent-soft: #E4EFEC;
+    --warn-ink: #7A3E0E;
+    --warn-bg: #F6E3CF;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: 'Noto Sans TC', system-ui, sans-serif;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(251, 250, 246, 0.95);
+    border-bottom: 1px solid var(--line);
+  }
+  header.top .wrap {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; height: 60px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; }
+  .brand b { font-family: 'Space Grotesk', sans-serif; font-size: 22px; letter-spacing: 1px; }
+  .brand span { font-family: 'Space Grotesk', sans-serif; font-size: 14px; color: var(--muted); }
+  .badge {
+    font-size: 13px; font-weight: 500; color: var(--warn-ink); background: var(--warn-bg);
+    padding: 5px 14px; border-radius: 999px; white-space: nowrap;
+  }
+  .hero { padding: 96px 0 72px; }
+  .eyebrow {
+    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px;
+    color: var(--accent); letter-spacing: 1px;
+  }
+  .hero h1 {
+    margin: 12px 0 20px;
+    font-family: 'Noto Serif TC', serif;
+    font-size: clamp(36px, 6vw, 64px); line-height: 1.25; letter-spacing: 2px;
+  }
+  .hero p.lead { max-width: 720px; font-size: 18px; color: #3C3932; margin: 0 0 32px; }
+  .btn {
+    display: inline-flex; align-items: center; height: 48px; padding: 0 24px;
+    border-radius: 10px; background: var(--accent); color: #fff;
+    font-weight: 700; text-decoration: none;
+  }
+  .btn:hover { background: #09443B; }
+  .points {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px; padding: 0 0 80px;
+  }
+  .point { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
+  .point h3 { margin: 0 0 8px; font-size: 18px; }
+  .point p { margin: 0; font-size: 15px; color: var(--muted); }
+  section.steps { border-top: 1px solid var(--line); padding: 80px 0 40px; }
+  section.steps > .wrap > h2 { margin: 8px 0 8px; font-size: clamp(28px, 4vw, 40px); }
+  section.steps > .wrap > p { margin: 0 0 32px; color: var(--muted); }
+  .stepnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 56px; padding: 0; list-style: none; }
+  .stepnav a {
+    display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
+    border: 1px solid #C9C3B4; border-radius: 999px; color: #3C3932;
+    text-decoration: none; font-size: 14px;
+  }
+  .stepnav a:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .step { margin: 0 0 88px; scroll-margin-top: 80px; }
+  .step .num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--accent); font-size: 14px; }
+  .step h3 { margin: 4px 0 8px; font-size: 26px; }
+  .step p { margin: 0 0 24px; max-width: 760px; color: #3C3932; }
+  .shot {
+    display: block; width: 100%; height: auto;
+    border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(27, 27, 25, 0.08);
+    background: var(--paper);
+  }
+  footer { border-top: 1px solid var(--line); padding: 40px 0 56px; font-size: 14px; color: var(--muted); }
+  footer p { margin: 0 0 6px; }
+  @media (max-width: 640px) {
+    .brand span { display: none; }
+    .hero { padding: 56px 0 48px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><b>TPF</b><span>TopPoint Foundry</span></div>
+    <span class="badge">概念設計 · 開發進行中</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">TOPPOINT FOUNDRY</div>
+      <h1>數據可以共享，<br>模型屬於你。</h1>
+      <p class="lead">TPF 係一個開發中嘅本地 AI 模型工場，目標係令普通用家都可以喺自己嘅電腦生成同培養細型語言模型。以下係「鑄造新模型」七步嚮導嘅概念設計。</p>
+      <a class="btn" href="#steps">睇七步流程</a>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="points">
+      <div class="point">
+        <h3>喺自己電腦出世</h3>
+        <p>揀語言、知識同性格，喺本機生成屬於你嘅細型模型。</p>
+      </div>
+      <div class="point">
+        <h3>來歷清清楚楚</h3>
+        <p>每個模型都有一張由系統生成、封簽後改唔到嘅出世紙，記錄用過咩數據同設定。</p>
+      </div>
+      <div class="point">
+        <h3>數據入場要檢查</h3>
+        <p>訓練數據入場前會經過多重檢查，減低被污染嘅風險。</p>
+      </div>
+      <div class="point">
+        <h3>每一步都由你拍板</h3>
+        <p>模型每次進化、每次用工具，都要你親手批准。</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="steps" id="steps">
+    <div class="wrap">
+      <div class="eyebrow">SEVEN STEPS</div>
+      <h2>七步鑄造你嘅模型</h2>
+      <p>以下畫面全部係概念設計，用嚟示範操作流程，唔係實際軟件截圖。方括號 [ ] 內嘅資料有待實測後補上。</p>
+
+      <ul class="stepnav">
+        <li><a href="#step1">1 架構</a></li>
+        <li><a href="#step2">2 語言</a></li>
+        <li><a href="#step3">3 知識包</a></li>
+        <li><a href="#step4">4 人格</a></li>
+        <li><a href="#step5">5 思維</a></li>
+        <li><a href="#step6">6 工具</a></li>
+        <li><a href="#step7">7 預覽及確認</a></li>
+      </ul>
+
+      <article class="step" id="step1">
+        <div class="num">STEP 1 / 7</div>
+        <h3>架構：揀模型大細</h3>
+        <p>由輕巧到進階三種大細，再揀由零開始，定係由一個已審核嘅基礎模型出發。</p>
+        <img class="shot" src="images/step1.png" alt="第 1 步架構畫面：三種模型大細，以及由零開始或用已審核種子兩個起點" loading="lazy" width="1280" height="800">
+      </article>
+
+      <article class="step" id="step2">
+        <div class="num">STEP 2 / 7</div>
+        <h3>語言：佢講咩語言</h3>
+        <p>可以揀多過一種語言，再定一個主要語言，右邊即時預覽佢點打招呼。</p>
+        <img class="shot" src="images/step2.png" alt="第 2 步語言畫面：語言選擇格同主要語言" loading="lazy" width="1280" height="800">
+      </article>
+
+      <article class="step" id="step3">
+        <div class="num">STEP 3 / 7</div>
+        <h3>知識包：揀佢要學咩</h3>
+        <p>每個知識包都係一份整理好、有清楚來源嘅訓練數據。私人資料只會留喺本機。</p>
+        <img class="shot" src="images/step3.png" alt="第 3 步知識包畫面：知識包列表同已揀清單" loading="lazy" width="1280" height="800">
+      </article>
+
+      <article class="step" id="step4">
+        <div class="num">STEP 4 / 7</div>
+        <h3>人格：佢係咩性格</h3>
+        <p>揀一個性格做起點，再微調語氣、回答長度同幽默感，右邊預覽語氣變化。</p>
+        <img class="shot" src="images/step4.png" alt="第 4 步人格畫面：四種性格卡、微調滑桿同對話預覽" loading="lazy" width="1280" height="800">
+      </article>
+
+      <article class="step" id="step5">
+        <div class="num">STEP 5 / 7</div>
+        <h3>思維：佢點樣諗嘢</h3>
+        <p>決定回答前會唔會先推理，同埋遇到唔肯定嘅嘢點樣處理。</p>
+        <img class="shot" src="images/step5.png" alt="第 5 步思維畫面：三種思考模式同思考預覽" loading="lazy" width="1280" height="800">
+      </article>
+
+      <article class="step" id="step6">
+        <div class="num">STEP 6 / 7</div>
+        <h3>工具：俾佢用咩工具</h3>
+        <p>全部工具預設關閉，你開邊樣先有邊樣；每次使用前都會先問你。</p>
+        <img class="shot" src="images/step6.png" alt="第 6 步工具畫面：四個工具開關" loading="lazy" width="1280" height="800">
+      </article>
+
+      <article class="step" id="step7">
+        <div class="num">STEP 7 / 7</div>
+        <h3>預覽及確認：發出出世紙</h3>
+        <p>最後檢查所有設定。完成後系統會自動發出出世紙，封簽之後只讀，冇人可以修改。</p>
+        <img class="shot" src="images/step7.png" alt="第 7 步確認畫面：設定總覽同出世紙預覽" loading="lazy" width="1280" height="800">
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>TPF（TopPoint Foundry）· 開發進行中</p>
+    <p>本頁所有畫面均為概念設計，不代表最終產品功能或外觀。</p>
+  </div>
+</footer>
+
+</body>
+</html>
