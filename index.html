@@ -1,242 +1,153 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PTS · 七步嚮導概念設計</title>
-<meta name="description" content="PTS（Point Store）七步嚮導概念設計：數據可以共享，模型屬於你。">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Point Store (PTS) — 輕鬆整理你的 AI 資料</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+HK:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ground: #F4F1EA;
-    --paper: #FBFAF6;
-    --ink: #1B1B19;
-    --muted: #5E5A50;
-    --line: #DDD8CC;
-    --accent: #0E5C50;
-    --accent-soft: #E4EFEC;
-    --warn-ink: #7A3E0E;
-    --warn-bg: #F6E3CF;
+    --frame: #ECEAE4; --canvas: #FAF9F6; --card: #F3F2EE; --elevated: #FFFFFF;
+    --ink: #141416; --sub: #585854; --muted: #868680;
+    --border: rgba(20,20,22,0.09); --signal: #E63229;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body {
-    margin: 0;
-    background: var(--ground);
-    color: var(--ink);
-    font-family: 'Noto Sans TC', system-ui, sans-serif;
-    line-height: 1.7;
+  body { margin: 0; background: var(--canvas); color: var(--ink); font-family: 'Noto Sans HK', sans-serif; line-height: 1.65; }
+  .font-dot { font-family: 'Doto', monospace; font-weight: 700; }
+  .font-mono { font-family: 'IBM Plex Mono', monospace; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 28px; }
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(250,249,246,0.9); backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
   }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-  header.top {
-    position: sticky; top: 0; z-index: 10;
-    background: rgba(251, 250, 246, 0.95);
-    border-bottom: 1px solid var(--line);
-  }
-  header.top .wrap {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 16px; height: 60px;
-  }
-  .brand { display: flex; align-items: baseline; gap: 12px; }
-  .brand b { font-family: 'Space Grotesk', sans-serif; font-size: 22px; letter-spacing: 1px; }
-  .brand span { font-family: 'Space Grotesk', sans-serif; font-size: 14px; color: var(--muted); }
-  .badge {
-    font-size: 13px; font-weight: 500; color: var(--warn-ink); background: var(--warn-bg);
-    padding: 5px 14px; border-radius: 999px; white-space: nowrap;
-  }
-  .hero { padding: 96px 0 72px; }
-  .eyebrow {
-    font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px;
-    color: var(--accent); letter-spacing: 1px;
-  }
-  .hero h1 {
-    margin: 12px 0 20px;
-    font-family: 'Noto Serif TC', serif;
-    font-size: clamp(36px, 6vw, 64px); line-height: 1.25; letter-spacing: 2px;
-  }
-  .hero p.lead { max-width: 720px; font-size: 18px; color: #3C3932; margin: 0 0 32px; }
+  header .wrap { height: 64px; display: flex; align-items: center; justify-content: space-between; }
   .btn {
-    display: inline-flex; align-items: center; height: 48px; padding: 0 24px;
-    border-radius: 10px; background: var(--accent); color: #fff;
-    font-weight: 700; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 11px 22px; border-radius: 10px; font-weight: 700; font-size: 13.5px;
+    text-decoration: none; transition: all 0.16s ease;
   }
-  .btn:hover { background: #09443B; }
-  .btn.ghost { background: transparent; color: var(--ink); border: 1px solid #C9C3B4; }
-  .btn.ghost:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .points {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px; padding: 0 0 80px;
-  }
-  .point { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 24px; }
-  .point h3 { margin: 0 0 8px; font-size: 18px; }
-  .point p { margin: 0; font-size: 15px; color: var(--muted); }
-  section.steps { border-top: 1px solid var(--line); padding: 80px 0 40px; }
-  section.steps > .wrap > h2 { margin: 8px 0 8px; font-size: clamp(28px, 4vw, 40px); }
-  section.steps > .wrap > p { margin: 0 0 32px; color: var(--muted); }
-  .stepnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 56px; padding: 0; list-style: none; }
-  .stepnav a {
-    display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px;
-    border: 1px solid #C9C3B4; border-radius: 999px; color: #3C3932;
-    text-decoration: none; font-size: 14px;
-  }
-  .stepnav a:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-  .step { margin: 0 0 88px; scroll-margin-top: 80px; }
-  .step .num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--accent); font-size: 14px; }
-  .step h3 { margin: 4px 0 8px; font-size: 26px; }
-  .step p { margin: 0 0 24px; max-width: 760px; color: #3C3932; }
-  .shot {
-    display: block; width: 100%; height: auto;
-    border: 1px solid var(--line); border-radius: 12px;
-    box-shadow: 0 16px 40px rgba(27, 27, 25, 0.08);
-    background: var(--paper);
-  }
-  .btn.sm { height: 36px; padding: 0 14px; font-size: 13px; }
-  .trylink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; color: var(--accent); font-weight: 700; text-decoration: none; }
-  .trylink:hover { text-decoration: underline; }
-  .cta { margin: 0 0 80px; padding: 40px; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; text-align: center; }
-  .cta h3 { margin: 0 0 8px; font-size: 26px; }
-  .cta p { margin: 0 auto 24px; max-width: 560px; color: var(--muted); }
-  footer { border-top: 1px solid var(--line); padding: 40px 0 56px; font-size: 14px; color: var(--muted); }
-  footer p { margin: 0 0 6px; }
-  @media (max-width: 640px) {
-    .brand span { display: none; }
-    header.top .badge { display: none; }
-    .hero { padding: 56px 0 48px; }
-  }
+  .btn-primary { background: var(--ink); color: var(--canvas); }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-red { background: var(--signal); color: #fff; }
+  .btn-red:hover { filter: brightness(1.06); }
+  .btn-sec { background: var(--elevated); color: var(--ink); border: 1px solid rgba(20,20,22,0.16); }
+  .btn-sec:hover { border-color: var(--ink); }
+  .hero { padding: 84px 0 64px; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: 99px; background: var(--card); border: 1px solid var(--border); font-size: 11.5px; color: var(--sub); font-weight: 600; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--signal); }
+  h1 { font-size: clamp(34px, 5.2vw, 56px); line-height: 1.18; margin: 18px 0 16px; letter-spacing: -0.6px; }
+  .lead { max-width: 660px; font-size: 16.5px; color: var(--sub); margin: 0 0 28px; }
+  .highlights { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 16px 0 72px; }
+  .hl { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+  .hl h3 { margin: 8px 0 6px; font-size: 16px; }
+  .hl p { margin: 0; font-size: 13.5px; color: var(--sub); }
+  .gallery { border-top: 1px solid var(--border); padding: 64px 0 80px; }
+  .shot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 24px; margin-top: 28px; }
+  .shot-card { background: var(--elevated); border: 1px solid var(--border); border-radius: 18px; padding: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.04); }
+  .shot-card img { width: 100%; height: auto; border-radius: 12px; display: block; border: 1px solid var(--border); }
+  .shot-meta { display: flex; justify-content: space-between; align-items: center; padding: 12px 4px 2px; font-size: 13px; }
+  footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 640px) { .shot-grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
-
-<header class="top">
+<header>
   <div class="wrap">
-    <div class="brand"><b>PTS</b><span>Point Store</span></div>
-    <div style="display:flex;align-items:center;gap:12px"><span class="badge">概念設計 · 開發進行中</span><a class="btn sm" href="prototype.html">試用原型</a></div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="font-dot" style="font-size:18px;letter-spacing:1px;">POINT STORE</span>
+      <span class="font-mono" style="font-size:11px;color:var(--muted);">PTS v0.3</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <a class="btn btn-sec" style="padding:7px 14px;font-size:12px;" href="prototype.html">TPF 七步預覽</a>
+      <a class="btn btn-red" style="padding:7px 16px;font-size:12px;" href="pts-app.html">立即試玩 PTS 原型 →</a>
+    </div>
   </div>
 </header>
 
-<main>
+<main class="wrap">
   <section class="hero">
-    <div class="wrap">
-      <div class="eyebrow">POINT STORE</div>
-      <h1>數據可以共享，<br>模型屬於你。</h1>
-      <p class="lead">PTS 係一個開發中嘅本地 AI 模型工場，目標係令普通用家都可以喺自己嘅電腦生成同培養細型語言模型。以下係「鑄造新模型」七步嚮導嘅概念設計。</p>
-      <div style="display: flex; flex-wrap: wrap; gap: 12px">
-        <a class="btn" href="pts-app.html">試用 PTS 0.3.1 介面</a>
-        <a class="btn ghost" href="prototype.html">七步鑄造原型</a>
-        <a class="btn ghost" href="#steps">睇七步流程</a>
-      </div>
+    <span class="eyebrow"><span class="dot"></span>Nothing × Arc 設計系統 · 雙色模式概念原型</span>
+    <h1>輕鬆整理你的 AI 資料，<br>每一步都有紀錄可查。</h1>
+    <p class="lead">Point Store（PTS）將文字語料在電腦本機完成 UTF-8 編碼、格式與重複名稱檢查，打包成結構清晰的標準 Point。以下原型已完整串接瀏覽器端真實檢查、3D 翻轉來源卡與 RPG 像素小助手。</p>
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <a class="btn btn-red" href="pts-app.html">開啟 PTS 0.3 互動原型 →</a>
+      <a class="btn btn-sec" href="#screens">瀏覽 7 大設計畫面</a>
+      <a class="btn btn-sec" href="prototype.html">檢視 TPF 七步嚮導（舊版預覽）</a>
     </div>
   </section>
 
-  <div class="wrap">
-    <div class="points">
-      <div class="point">
-        <h3>喺自己電腦出世</h3>
-        <p>揀語言、知識同性格，喺本機生成屬於你嘅細型模型。</p>
-      </div>
-      <div class="point">
-        <h3>來歷清清楚楚</h3>
-        <p>每個模型都有一張由系統生成、封簽後改唔到嘅出世紙，記錄用過咩數據同設定。</p>
-      </div>
-      <div class="point">
-        <h3>數據入場要檢查</h3>
-        <p>訓練數據入場前會經過多重檢查，減低被污染嘅風險。</p>
-      </div>
-      <div class="point">
-        <h3>每一步都由你拍板</h3>
-        <p>模型每次進化、每次用工具，都要你親手批准。</p>
-      </div>
+  <div class="highlights">
+    <div class="hl">
+      <div class="font-dot" style="font-size:20px;color:var(--signal);">01</div>
+      <h3>全程本機安全處理</h3>
+      <p>嚴格檢查 UTF-8 與內容格式，絕不自動亂改字；同名或異常檔案一律獨立隔離，不覆蓋原檔。</p>
+    </div>
+    <div class="hl">
+      <div class="font-dot" style="font-size:20px;">02</div>
+      <h3>正面看摘要 · 翻面看原檔</h3>
+      <p>Point 資料庫、安全檢查與社群試閱統一支援 3D 雙面翻轉，直覺切換清晰摘要與原始 JSON。</p>
+    </div>
+    <div class="hl">
+      <div class="font-dot" style="font-size:20px;">03</div>
+      <h3>像素小助手 × RPG 對話框</h3>
+      <p>休眠時靜靜待命、有提示時以俐方體11號 RPG 對話框提醒，點一下即可快速搜尋跳轉資料。</p>
+    </div>
+    <div class="hl">
+      <div class="font-dot" style="font-size:20px;">04</div>
+      <h3>左揀選 × 右互動一致排版</h3>
+      <p>全站採用微紅框區分互動操作區，並內建完整桌面響應式規則，由筆電到 4K 螢幕同樣流暢。</p>
     </div>
   </div>
 
-  <section class="steps" id="steps">
-    <div class="wrap">
-      <div class="eyebrow">SEVEN STEPS</div>
-      <h2>七步鑄造你嘅模型</h2>
-      <p>以下畫面全部係概念設計，用嚟示範操作流程，唔係實際軟件截圖。方括號 [ ] 內嘅資料有待實測後補上。</p>
-
-      <ul class="stepnav">
-        <li><a href="#step1">1 架構</a></li>
-        <li><a href="#step2">2 語言</a></li>
-        <li><a href="#step3">3 知識包</a></li>
-        <li><a href="#step4">4 人格</a></li>
-        <li><a href="#step5">5 思維</a></li>
-        <li><a href="#step6">6 工具</a></li>
-        <li><a href="#step7">7 預覽及確認</a></li>
-      </ul>
-
-      <article class="step" id="step1">
-        <div class="num">STEP 1 / 7</div>
-        <h3>架構：揀模型大細</h3>
-        <p>由輕巧到進階三種大細，再揀由零開始，定係由一個已審核嘅基礎模型出發。</p>
-        <img class="shot" src="images/step1.png" alt="第 1 步架構畫面：三種模型大細，以及由零開始或用已審核種子兩個起點" loading="lazy" width="1280" height="800">
-        <a class="trylink" href="prototype.html#step=1">喺原型試呢一步 →</a>
-      </article>
-
-      <article class="step" id="step2">
-        <div class="num">STEP 2 / 7</div>
-        <h3>語言：佢講咩語言</h3>
-        <p>可以揀多過一種語言，再定一個主要語言，右邊即時預覽佢點打招呼。</p>
-        <img class="shot" src="images/step2.png" alt="第 2 步語言畫面：語言選擇格同主要語言" loading="lazy" width="1280" height="800">
-        <a class="trylink" href="prototype.html#step=2">喺原型試呢一步 →</a>
-      </article>
-
-      <article class="step" id="step3">
-        <div class="num">STEP 3 / 7</div>
-        <h3>知識包：揀佢要學咩</h3>
-        <p>每個知識包都係一份整理好、有清楚來源嘅訓練數據。私人資料只會留喺本機。</p>
-        <img class="shot" src="images/step3.png" alt="第 3 步知識包畫面：知識包列表同已揀清單" loading="lazy" width="1280" height="800">
-        <a class="trylink" href="prototype.html#step=3">喺原型試呢一步 →</a>
-      </article>
-
-      <article class="step" id="step4">
-        <div class="num">STEP 4 / 7</div>
-        <h3>人格：佢係咩性格</h3>
-        <p>揀一個性格做起點，再微調語氣、回答長度同幽默感，右邊預覽語氣變化。</p>
-        <img class="shot" src="images/step4.png" alt="第 4 步人格畫面：四種性格卡、微調滑桿同對話預覽" loading="lazy" width="1280" height="800">
-        <a class="trylink" href="prototype.html#step=4">喺原型試呢一步 →</a>
-      </article>
-
-      <article class="step" id="step5">
-        <div class="num">STEP 5 / 7</div>
-        <h3>思維：佢點樣諗嘢</h3>
-        <p>決定回答前會唔會先推理，同埋遇到唔肯定嘅嘢點樣處理。</p>
-        <img class="shot" src="images/step5.png" alt="第 5 步思維畫面：三種思考模式同思考預覽" loading="lazy" width="1280" height="800">
-        <a class="trylink" href="prototype.html#step=5">喺原型試呢一步 →</a>
-      </article>
-
-      <article class="step" id="step6">
-        <div class="num">STEP 6 / 7</div>
-        <h3>工具：俾佢用咩工具</h3>
-        <p>全部工具預設關閉，你開邊樣先有邊樣；每次使用前都會先問你。</p>
-        <img class="shot" src="images/step6.png" alt="第 6 步工具畫面：四個工具開關" loading="lazy" width="1280" height="800">
-        <a class="trylink" href="prototype.html#step=6">喺原型試呢一步 →</a>
-      </article>
-
-      <article class="step" id="step7">
-        <div class="num">STEP 7 / 7</div>
-        <h3>預覽及確認：發出出世紙</h3>
-        <p>最後檢查所有設定。完成後系統會自動發出出世紙，封簽之後只讀，冇人可以修改。</p>
-        <img class="shot" src="images/step7.png" alt="第 7 步確認畫面：設定總覽同出世紙預覽" loading="lazy" width="1280" height="800">
-        <a class="trylink" href="prototype.html#step=7">喺原型試呢一步 →</a>
-      </article>
-      <div class="cta">
-        <h3>自己撳一次</h3>
-        <p>由第 1 步行到第 7 步，揀完設定之後撳「確認並開始鑄造」，睇下佢點樣一步步生成模型同出世紙。</p>
-        <a class="btn" href="prototype.html">開始試用互動原型</a>
+  <section class="gallery" id="screens">
+    <div class="eyebrow"><span class="dot"></span>7 SCREENS · LIGHT &amp; DARK</div>
+    <h2 style="font-size:28px;margin:12px 0 6px;">完整介面概念預覽</h2>
+    <p style="color:var(--sub);margin:0;">點擊右上角「開啟 PTS 0.3 互動原型」即可親身體驗所有分頁切換、真實檔案轉換與深淺色主題。</p>
+    <div class="shot-grid">
+      <div class="shot-card">
+        <img src="previews/01_Login_Light.png" alt="Screen 01 登入與歡迎頁" loading="lazy">
+        <div class="shot-meta"><b>01 · 登入與歡迎頁</b><span class="font-mono" style="color:var(--muted);">3D 點陣標誌 · 三語系</span></div>
+      </div>
+      <div class="shot-card">
+        <img src="previews/02_Point_Library_Light.png" alt="Screen 02 Point 資料庫" loading="lazy">
+        <div class="shot-meta"><b>02 · Point 資料庫</b><span class="font-mono" style="color:var(--muted);">3D 翻轉 PPR 卡</span></div>
+      </div>
+      <div class="shot-card">
+        <img src="previews/03_Convert_Format_Light.png" alt="Screen 03 轉換格式" loading="lazy">
+        <div class="shot-meta"><b>03 · 轉換格式</b><span class="font-mono" style="color:var(--muted);">4 步本機檢查</span></div>
+      </div>
+      <div class="shot-card">
+        <img src="previews/04_Safety_Check_Light.png" alt="Screen 04 安全檢查" loading="lazy">
+        <div class="shot-meta"><b>04 · 安全檢查</b><span class="font-mono" style="color:var(--muted);">隔離保護 · 3D 檢疫卡</span></div>
+      </div>
+      <div class="shot-card">
+        <img src="previews/05_Store_Light.png" alt="Screen 05 商店" loading="lazy">
+        <div class="shot-meta"><b>05 · 商店（概念預覽）</b><span class="font-mono" style="color:var(--muted);">立體精選收藏卡</span></div>
+      </div>
+      <div class="shot-card">
+        <img src="previews/06_Community_Preview_Light.png" alt="Screen 06 社群" loading="lazy">
+        <div class="shot-meta"><b>06 · 社群</b><span class="font-mono" style="color:var(--muted);">YouTube 大卡 · 20 行試閱</span></div>
+      </div>
+      <div class="shot-card">
+        <img src="previews/07_Settings_Light.png" alt="Screen 07 設定（淺色）" loading="lazy">
+        <div class="shot-meta"><b>07 · 設定（淺色）</b><span class="font-mono" style="color:var(--muted);">一頁式偏好管理</span></div>
+      </div>
+      <div class="shot-card">
+        <img src="previews/07_Settings_Dark.png" alt="Screen 07 設定（深色）" loading="lazy">
+        <div class="shot-meta"><b>07 · 設定（深色模式）</b><span class="font-mono" style="color:var(--muted);">白底 RPG 小助手</span></div>
       </div>
     </div>
   </section>
 </main>
 
 <footer>
-  <div class="wrap">
-    <p>PTS（Point Store）· 開發進行中</p>
-    <p>本頁所有畫面均為概念設計，不代表最終產品功能或外觀。</p>
+  <div class="wrap" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <span>Point Store (PTS v0.3) · 介面設計與互動原型</span>
+    <span>商店、雲端同步與社群分享功能標註為後續階段概念預覽</span>
   </div>
 </footer>
-
 </body>
 </html>
