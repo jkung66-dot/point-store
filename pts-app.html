@@ -392,7 +392,7 @@
   .page-sub { color: var(--text-secondary); font-size: 12.5px; margin: 4px 0 0; }
 
   .scroll-area {
-    flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 112px;
+    flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 140px;
     scrollbar-width: thin;
   }
   .status-footer {
@@ -590,7 +590,7 @@
 
   /* ==================== FLOATING RPG PIXEL BUDDY WIDGET (3 STATES) ==================== */
   #buddy-root {
-    position: fixed; right: 44px; bottom: 72px; z-index: 50;
+    position: fixed; right: 24px; bottom: 56px; z-index: 50;
     display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
   }
   .buddy-icon-box { display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
@@ -711,9 +711,26 @@
   }
   .ai-input-row input { flex: 1; border: none; background: transparent; outline: none; font-size: 12px; }
   .ai-send {
-    width: 30px; height: 30px; border-radius: 99px; background: var(--brand-signal); color: #fff;
-    display: flex; align-items: center; justify-content: center; font-weight: 700;
+    width: 30px; height: 30px; border-radius: 6px; background: var(--brand-signal); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
   }
+  /* Draggable 8-bit RPG Grip & Dual-Level Task Progress (Synced with Foundry!) */
+  .pts-px-grip { display: inline-grid; grid-template-columns: repeat(2, 2.5px); gap: 2px; margin-right: 2px; cursor: grab; }
+  .pts-px-grip i { width: 2.5px; height: 2.5px; background: rgba(255,255,255,0.52); display: block; }
+  [data-theme="dark"] .pts-px-grip i { background: rgba(20,20,22,0.45); }
+  .pts-drag-handle { cursor: grab; user-select: none; }
+  .pts-drag-handle:active { cursor: grabbing; }
+  .pts-px-bar { display: flex; gap: 3px; margin: 6px 0; }
+  .pts-px-block { flex: 1; height: 7px; border-radius: 1px; background: rgba(128,128,128,0.24); transition: background 0.18s; }
+  .pts-px-block.lit { background: var(--brand-signal); box-shadow: 0 0 6px rgba(230,50,41,0.45); }
+  .pts-claude-card { background: var(--surface-card); border: 1.25px solid rgba(230,50,41,0.42); border-radius: 10px; padding: 11px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .pts-claude-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; padding: 4px 6px; border-radius: 5px; }
+  .pts-claude-step.active { background: rgba(230,50,41,0.1); border: 1px solid rgba(230,50,41,0.35); font-weight: 700; color: var(--text-primary); }
+  .pts-claude-step.done { color: var(--text-secondary); }
+  .pts-claude-step.todo { color: var(--text-muted); }
+  .pts-chev-btn { width: 22px; height: 22px; border-radius: 5px; background: rgba(230,50,41,0.12); color: var(--brand-signal); display: grid; place-items: center; }
+  .pts-chev-btn.collapsed svg { transform: rotate(180deg); }
+  .pts-stop-btn { width: 28px; height: 28px; border-radius: 6px; background: rgba(230,50,41,0.12); border: 1px solid rgba(230,50,41,0.35); color: var(--brand-signal); display: grid; place-items: center; flex-shrink: 0; }
 
   /* ==================== MODALS ==================== */
   .modal-backdrop {
@@ -914,6 +931,7 @@
       <span style="font-size:11px;color:var(--text-muted);">儲存位置</span>
       <span class="font-mono" id="sb-root-path" style="font-size:12px;font-weight:600;">D:\PTS</span>
       <span style="font-size:10.5px;color:var(--text-muted);">雲端同步 · 即將推出</span>
+      <button onclick="openFoundryApp()" style="margin-top:8px;width:100%;padding:7px 10px;border-radius:9px;background:var(--surface-elevated);border:1px solid rgba(29,91,255,0.32);color:#1D5BFF;font-size:11.5px;font-weight:700;cursor:pointer;transition:all 0.15s;">↗ 另開 TopPoint Foundry</button>
     </div>
 
     <div class="sb-spacer"></div>
@@ -1480,12 +1498,12 @@ const state = {
 
 // Page-specific RPG Buddy Context
 const PAGE_BUDDY = {
-  library:   { sprite: 'happy',   speaker: 'PTS 小助手',         line: '4 個項目都沒問題，隨時找我幫忙！', red: false },
-  convert:   { sprite: 'scan',    speaker: 'PTS 小助手 · 轉換中', line: '選好檔案按開始，我會幫你逐項檢查並建立！', red: true },
-  safety:    { sprite: 'alert',   speaker: 'PTS 小助手 · 提醒',   line: '這個檔案不是 UTF-8，另存成 UTF-8 再試一次就好！', red: true },
-  store:     { sprite: 'explore', speaker: 'PTS 小助手 · 商店導覽', line: '這裡有官方整理好的資料包，開放後就能直接帶回家！', red: false },
-  community: { sprite: 'welcome', speaker: 'PTS 小助手 · 社群',   line: '點任一張卡片，就能先試閱前 20 行內容！', red: false },
-  settings:  { sprite: 'idle',    speaker: 'PTS 小助手 · 設定',   line: '想換深色模式或改資料夾，直接點右邊就能搞定！', red: false },
+  library:   { sprite: 'happy',   speaker: 'Piko Agent 小助手',         line: '4 個項目都沒問題，隨時找我幫忙！', red: false },
+  convert:   { sprite: 'scan',    speaker: 'Piko Agent 小助手 · 轉換中', line: '選好檔案按開始，我會幫你逐項檢查並建立！', red: true },
+  safety:    { sprite: 'alert',   speaker: 'Piko Agent 小助手 · 提醒',   line: '這個檔案不是 UTF-8，另存成 UTF-8 再試一次就好！', red: true },
+  store:     { sprite: 'explore', speaker: 'Piko Agent 小助手 · 商店導覽', line: '這裡有官方整理好的資料包，開放後就能直接帶回家！', red: false },
+  community: { sprite: 'welcome', speaker: 'Piko Agent 小助手 · 社群',   line: '點任一張卡片，就能先試閱前 20 行內容！', red: false },
+  settings:  { sprite: 'idle',    speaker: 'Piko Agent 小助手 · 設定',   line: '想換深色模式或改資料夾，直接點右邊就能搞定！', red: false },
 };
 
 // =========================================================================
@@ -1523,7 +1541,7 @@ function enterApp(name, email) {
   const stages = [
     { step: 3,  pct: 25,  text: '正在讀取 Point 資料庫…', sprite: 'pack' },
     { step: 7,  pct: 58,  text: '核對目錄與安全狀態…', sprite: 'scan' },
-    { step: 10, pct: 84,  text: '喚醒 PTS 小助手…', sprite: 'welcome' },
+    { step: 10, pct: 84,  text: '喚醒 Piko Agent 小助手…', sprite: 'welcome' },
     { step: 12, pct: 100, text: '準備完成！', sprite: 'happy' },
   ];
   stages.forEach((st, idx) => {
@@ -2642,31 +2660,142 @@ async function doRemoveQuarantine(qid) {
 }
 
 // =========================================================================
-// FLOATING PTS PIXEL BUDDY (3 STATES: IDLE <-> RPG DIALOGUE <-> AI CHAT)
 // =========================================================================
+// TWO-WAY LINK TO TOPPOINT FOUNDRY + DRAGGABLE DUAL-LEVEL PIKO AGENT (SYNCED!)
+// =========================================================================
+function openFoundryApp() {
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.open_foundry) {
+    window.pywebview.api.open_foundry();
+    return;
+  }
+  const t = document.documentElement.getAttribute('data-theme') || 'light';
+  try { localStorage.setItem('toppoint_theme', t); } catch (e) {}
+  window.location.href = './foundry.html?from=pts';
+}
+try {
+  const syncedT = localStorage.getItem('toppoint_theme');
+  if (syncedT === 'dark' || syncedT === 'light') document.documentElement.setAttribute('data-theme', syncedT);
+} catch (e) {}
+
+const ptsTask = { running: false, done: false, sec: 0, stepIdx: 0, collapsed: false, timer: null, title: '', steps: [] };
+const ptsDrag = { active: false, moved: false, startX: 0, startY: 0, offX: 0, offY: 0, left: null, top: null };
+
+function applyPtsDragPos() {
+  const root = document.getElementById('buddy-root');
+  if (!root || ptsDrag.left === null) return;
+  root.style.left = ptsDrag.left + 'px';
+  root.style.top = ptsDrag.top + 'px';
+  root.style.right = 'auto';
+  root.style.bottom = 'auto';
+  requestAnimationFrame(() => {
+    if (ptsDrag.left === null) return;
+    const r = root.getBoundingClientRect();
+    const clampedL = Math.max(12, Math.min(window.innerWidth - r.width - 12, ptsDrag.left));
+    const clampedT = Math.max(12, Math.min(window.innerHeight - r.height - 12, ptsDrag.top));
+    if (clampedL !== ptsDrag.left || clampedT !== ptsDrag.top) {
+      ptsDrag.left = clampedL; ptsDrag.top = clampedT;
+      root.style.left = clampedL + 'px';
+      root.style.top = clampedT + 'px';
+    }
+  });
+}
+function startPtsBuddyDrag(e) {
+  const root = document.getElementById('buddy-root');
+  if (!root) return;
+  e.preventDefault();
+  ptsDrag.active = true;
+  ptsDrag.moved = false;
+  ptsDrag.startX = e.clientX;
+  ptsDrag.startY = e.clientY;
+  document.body.style.userSelect = 'none';
+  const r = root.getBoundingClientRect();
+  ptsDrag.offX = e.clientX - r.left;
+  ptsDrag.offY = e.clientY - r.top;
+}
+window.addEventListener('pointermove', e => {
+  if (!ptsDrag.active) return;
+  const root = document.getElementById('buddy-root');
+  if (!root) return;
+  if (!ptsDrag.moved && Math.hypot(e.clientX - ptsDrag.startX, e.clientY - ptsDrag.startY) < 5) return;
+  ptsDrag.moved = true;
+  const r = root.getBoundingClientRect();
+  ptsDrag.left = Math.max(12, Math.min(window.innerWidth - r.width - 12, e.clientX - ptsDrag.offX));
+  ptsDrag.top = Math.max(12, Math.min(window.innerHeight - r.height - 12, e.clientY - ptsDrag.offY));
+  root.style.left = ptsDrag.left + 'px';
+  root.style.top = ptsDrag.top + 'px';
+  root.style.right = 'auto';
+  root.style.bottom = 'auto';
+});
+window.addEventListener('pointerup', () => {
+  if (!ptsDrag.active) return;
+  ptsDrag.active = false;
+  document.body.style.userSelect = '';
+});
+
+function runPtsPikoScanTask() {
+  stopPtsTask(true);
+  ptsTask.running = true; ptsTask.done = false; ptsTask.sec = 0; ptsTask.stepIdx = 0; ptsTask.collapsed = false;
+  ptsTask.title = '正在整理並檢查 3 份數據包';
+  ptsTask.steps = [
+    '讀取 3 份本機檔案（共 1,420 筆對話）',
+    '自動統一為標準 Point 對話格式',
+    '掃描個人私隱、電話與異常字句...',
+    '產生安全報告並存入 Point 資料庫',
+  ];
+  state.buddyMode = 'chat';
+  renderBuddy();
+  ptsTask.timer = setInterval(() => {
+    ptsTask.sec++;
+    if (ptsTask.sec % 2 === 0) ptsTask.stepIdx++;
+    if (ptsTask.stepIdx >= ptsTask.steps.length) {
+      clearInterval(ptsTask.timer);
+      ptsTask.timer = null; ptsTask.running = false; ptsTask.done = true;
+    }
+    renderBuddy();
+  }, 850);
+}
+function stopPtsTask(silent) {
+  if (ptsTask.timer) { clearInterval(ptsTask.timer); ptsTask.timer = null; }
+  ptsTask.running = false;
+  if (!silent) renderBuddy();
+}
+function togglePtsTaskSteps() {
+  ptsTask.collapsed = !ptsTask.collapsed;
+  renderBuddy();
+}
+
 function renderBuddy() {
   const root = document.getElementById('buddy-root');
   const ctx = PAGE_BUDDY[state.page] || PAGE_BUDDY.library;
-  const spriteSvg = BUDDY_SVGS[ctx.sprite] || BUDDY_SVGS.idle;
+  const spriteSvg = ptsTask.running ? BUDDY_SVGS.scan : ptsTask.done ? BUDDY_SVGS.happy : (BUDDY_SVGS[ctx.sprite] || BUDDY_SVGS.idle);
+  const tStr = `00:${String(ptsTask.sec).padStart(2, '0')}`;
+  const pct = ptsTask.done ? 100 : ptsTask.running ? Math.min(96, Math.round(((ptsTask.stepIdx + 0.5) / ptsTask.steps.length) * 100)) : 0;
+  const litN = Math.round((pct / 100) * 16);
+  const barHtml = `<div class="pts-px-bar">${Array.from({length:16}, (_,i)=>`<span class="pts-px-block ${i<litN?'lit':''}"></span>`).join('')}</div>`;
+  const gripHtml = `<span class="pts-px-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
 
-  if (state.buddyMode === 'idle') {
+  if (state.buddyMode === 'idle' && !ptsTask.running) {
     root.innerHTML = `
-      <div class="buddy-idle-dock" onclick="state.buddyMode='chat';renderBuddy()" title="點擊開啟 PTS 小助手">
+      <div class="buddy-idle-dock pts-drag-handle" onpointerdown="startPtsBuddyDrag(event)" onclick="if(!ptsDrag.moved){state.buddyMode='chat';renderBuddy();}" title="按住拖曳位置 · 點擊開啟 Piko Agent 小助手">
         <div class="buddy-idle-inner">
           <div class="buddy-sprite-wrap">${BUDDY_SVGS.idle}</div>
           <span class="pixel-led ${ctx.red ? 'red' : ''}"></span>
         </div>
       </div>
     `;
+    applyPtsDragPos();
     return;
   }
 
-  if (state.buddyMode === 'rpg') {
+  if (state.buddyMode === 'rpg' || (state.buddyMode === 'idle' && ptsTask.running)) {
+    const activeLine = ptsTask.running ? ptsTask.steps[Math.min(ptsTask.stepIdx, ptsTask.steps.length - 1)] : ptsTask.done ? '✓ 3 份數據包全部通過安全檢查並入庫！' : ctx.line;
     root.innerHTML = `
-      <div class="rpg-widget" onclick="state.buddyMode='chat';renderBuddy()">
-        <div class="rpg-nameplate font-rpg">
-          <span style="width:5px;height:5px;background:${ctx.red ? 'var(--brand-signal)' : 'var(--status-pass)'};display:inline-block;"></span>
-          <span>${ctx.speaker}</span>
+      <div class="rpg-widget" onclick="if(!ptsDrag.moved){state.buddyMode='chat';renderBuddy();}">
+        <div class="rpg-nameplate font-rpg pts-drag-handle" onpointerdown="event.stopPropagation();startPtsBuddyDrag(event)" title="按住拖曳至畫面任何位置">
+          ${gripHtml}
+          <span style="width:5px;height:5px;background:${(ptsTask.running || ctx.red) ? 'var(--brand-signal)' : 'var(--status-pass)'};display:inline-block;"></span>
+          <span>Piko Agent 小助手</span>
+          ${(ptsTask.running || ptsTask.done) ? `<span class="font-dot" style="color:${ptsTask.done?'#4ADE80':'#FF6B63'};font-size:12px;">${ptsTask.done?'DONE ':''}${tStr}</span>` : ''}
         </div>
         <button class="rpg-close" onclick="event.stopPropagation();state.buddyMode='idle';renderBuddy()" title="收合小助手">✕</button>
         <div class="rpg-window">
@@ -2674,33 +2803,60 @@ function renderBuddy() {
           <span class="rpg-stud tl"></span><span class="rpg-stud tr"></span>
           <span class="rpg-stud bl"></span><span class="rpg-stud br"></span>
           <div class="rpg-text-col">
-            <p class="rpg-line font-rpg">${ctx.line}</p>
-            <div class="rpg-prompt font-rpg"><span>點擊開啟對話</span><span class="rpg-tri"></span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <p class="rpg-line font-rpg" style="margin:0;">${activeLine}</p>
+              ${(ptsTask.running || ptsTask.done) ? `<span class="font-dot" style="color:#FF6B63;font-size:14px;">${pct}%</span>` : ''}
+            </div>
+            ${(ptsTask.running || ptsTask.done) ? barHtml : ''}
+            <div class="rpg-prompt font-rpg"><span>點擊展開對話</span><span class="rpg-tri"></span></div>
           </div>
           <div class="rpg-portrait">
             <div class="buddy-sprite-wrap">${spriteSvg}</div>
-            <span class="pixel-led ${ctx.red ? 'red' : ''}"></span>
+            <span class="pixel-led ${(ptsTask.running || ctx.red) ? 'red' : ''}"></span>
           </div>
         </div>
       </div>
     `;
+    applyPtsDragPos();
     return;
   }
 
-  // State 3: Clean Expanded Nothing x Arc AI Navigation Chat Popover!
+  // Level 2: Expanded Draggable Floating AI Window + Claude-Style Live Task Card!
+  const taskCardHtml = (ptsTask.running || ptsTask.done) ? `
+    <div class="pts-claude-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <strong style="font-size:12.5px;">${ptsTask.title}</strong>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span class="font-dot" style="font-size:13.5px;color:var(--brand-signal);">${pct}%  ${tStr}</span>
+          <button class="pts-chev-btn ${ptsTask.collapsed?'collapsed':''}" onclick="togglePtsTaskSteps()" title="收合 / 展開步驟">
+            <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="M5 12.5L10 7.5L15 12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+      ${barHtml}
+      ${ptsTask.collapsed ? '' : `<div style="display:flex;flex-direction:column;gap:4px;">${ptsTask.steps.map((s,i)=>{
+        if (ptsTask.done || i < ptsTask.stepIdx) return `<div class="pts-claude-step done"><span><span style="color:var(--status-pass);">■</span> ${s}</span><span class="font-dot">0.${8+i*2}s</span></div>`;
+        if (i === ptsTask.stepIdx) return `<div class="pts-claude-step active"><span><span style="display:inline-block;width:6px;height:6px;background:var(--brand-signal);margin-right:6px;"></span>${s}</span><span class="font-dot" style="color:var(--brand-signal);">NOW</span></div>`;
+        return `<div class="pts-claude-step todo"><span>□ ${s}</span><span class="font-dot">WAIT</span></div>`;
+      }).join('')}</div>`}
+    </div>
+  ` : '';
+
   root.innerHTML = `
     <div class="ai-popover">
-      <div class="ai-head">
+      <div class="ai-head pts-drag-handle" onpointerdown="startPtsBuddyDrag(event)" title="按住拖曳至畫面任何位置">
         <div style="display:flex;align-items:center;gap:10px;">
-          <div class="buddy-icon-box" style="width:34px;height:34px;border-radius:8px;background:var(--surface-subtle);padding:3px;">${BUDDY_SVGS.happy}</div>
+          <span class="pts-px-grip" style="opacity:0.55;"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div class="buddy-icon-box" style="width:34px;height:34px;border-radius:8px;background:var(--surface-subtle);padding:3px;">${spriteSvg}</div>
           <div>
-            <div style="font-weight:700;font-size:13.5px;">PTS 小助手</div>
-            <div style="font-size:11px;color:var(--text-secondary);">幫你找資料、快速跳轉頁面</div>
+            <div style="font-weight:700;font-size:13.5px;">Piko Agent 小助手</div>
+            <div class="font-dot" style="font-size:10px;color:var(--text-secondary);">DRAG TO MOVE · POINT STORE</div>
           </div>
         </div>
-        <button class="btn btn-sec btn-sm" style="border-radius:99px;width:30px;height:30px;padding:0;" onclick="state.buddyMode='idle';renderBuddy()">✕</button>
+        <button class="btn btn-sec btn-sm" style="border-radius:6px;padding:4px 10px;" onclick="event.stopPropagation();state.buddyMode='rpg';renderBuddy()">收合 —</button>
       </div>
       <div class="ai-body" id="ai-chat-body">
+        ${taskCardHtml}
         ${state.chatMessages.map(m => {
           if (m.role === 'user') return `<div class="ai-msg-user">${m.text}</div>`;
           return `
@@ -2720,19 +2876,21 @@ function renderBuddy() {
       </div>
       <div class="ai-foot">
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="chip" style="padding:4px 10px;font-size:11px;" onclick="askBuddy('轉換新檔案')">轉換新檔案</button>
+          <button class="chip" style="padding:4px 10px;font-size:11px;border-color:rgba(230,50,41,0.4);color:var(--brand-signal);font-weight:700;" onclick="runPtsPikoScanTask()">✦ 自動整理並檢查數據包</button>
           <button class="chip" style="padding:4px 10px;font-size:11px;" onclick="askBuddy('檢視隔離區')">檢視隔離區</button>
-          <button class="chip" style="padding:4px 10px;font-size:11px;" onclick="askBuddy('搜尋社群')">搜尋社群</button>
+          <button class="chip" style="padding:4px 10px;font-size:11px;color:#1D5BFF;" onclick="openFoundryApp()">↗ 前往 Foundry 訓練</button>
         </div>
         <form class="ai-input-row" onsubmit="event.preventDefault();askBuddy(this.q.value);this.q.value='';">
           <input name="q" placeholder="想找什麼資料？直接問我…" autocomplete="off">
-          <button class="ai-send" type="submit">↑</button>
+          ${ptsTask.running ? `<button type="button" class="pts-stop-btn" onclick="stopPtsTask()" title="停止任務"><svg width="10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>` : ''}
+          <button class="ai-send" type="submit" title="傳送"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 13V3M3.5 7.5L8 3L12.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </form>
       </div>
     </div>
   `;
+  applyPtsDragPos();
   const body = document.getElementById('ai-chat-body');
-  if (body) body.scrollTop = body.scrollHeight;
+  if (body) body.scrollTop = (ptsTask.running || ptsTask.done) ? 0 : body.scrollHeight;
 }
 
 function aiJump(kind, targetId) {

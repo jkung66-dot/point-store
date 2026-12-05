@@ -1,0 +1,2514 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TopPoint Foundry (TPF v0.4) — 本機專屬模型訓練工作台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+@font-face {
+  font-family: 'Cubic11';
+  src: url('./fonts/Cubic_11.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --bg: #F3F2EE;
+  --sidebar: #ECEAE4;
+  --surface: #FFFFFF;
+  --sub: #F6F5F0;
+  --card-hover: #FAF9F5;
+  --border: #E1DFD8;
+  --border-strong: #CCC8BE;
+  --ink: #121316;
+  --muted: #626773;
+  --muted-2: #8A8F9B;
+  --cobalt: #1D5BFF;
+  --cobalt-hover: #164CE0;
+  --cobalt-soft: #EAF0FF;
+  --cobalt-border: #B8CEFF;
+  --pts-red: #E63229;
+  --green: #15803D;
+  --green-bg: #EBF9F0;
+  --green-border: #B7E8C9;
+  --amber: #A87412;
+  --amber-bg: #FFF6DB;
+  --amber-border: #F2D37D;
+  --shadow-sm: 0 4px 14px rgba(18, 19, 22, 0.06);
+  --shadow-md: 0 14px 36px rgba(18, 19, 22, 0.12);
+  --shadow-lg: 0 24px 56px rgba(13, 23, 48, 0.18);
+  --rpg-bg: #14161B;
+  --rpg-surface: #0D0F14;
+  --rpg-ink: #F4F5F7;
+  --rpg-border: #363B47;
+  --rpg-sub: #9BA3B4;
+}
+
+[data-theme="dark"] {
+  --bg: #0D0E11;
+  --sidebar: #14161B;
+  --surface: #161920;
+  --sub: #1C2029;
+  --card-hover: #212632;
+  --border: #272C37;
+  --border-strong: #373E4E;
+  --ink: #F4F5F7;
+  --muted: #9BA3B4;
+  --muted-2: #6D7689;
+  --cobalt: #2D68FF;
+  --cobalt-hover: #4278FF;
+  --cobalt-soft: #152447;
+  --cobalt-border: #2A468A;
+  --green: #4ADE80;
+  --green-bg: #122B1C;
+  --green-border: #225438;
+  --amber: #FBBF24;
+  --amber-bg: #2B2413;
+  --amber-border: #5E4B1A;
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 18px 42px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 26px 64px rgba(0, 0, 0, 0.6);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font-family: inherit; }
+button { cursor: pointer; border: none; background: none; color: inherit; }
+.mono { font-family: 'IBM Plex Mono', monospace; }
+.doto { font-family: 'Doto', 'IBM Plex Mono', monospace; font-weight: 800; }
+.pixel-cn { font-family: 'Cubic11', 'Noto Sans TC', sans-serif; }
+
+/* ==================== SCREEN ROUTER ==================== */
+.screen-layer {
+  position: fixed;
+  inset: 0;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+.screen-layer.active {
+  display: flex;
+  opacity: 1;
+}
+
+/* ==================== DOT MATRIX LOGOS ==================== */
+.dot-logo {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2.5px;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.dot-logo.lg { width: 46px; height: 46px; gap: 4.5px; }
+.dot-logo.xl { width: 64px; height: 64px; gap: 6px; }
+.dot-logo span {
+  border-radius: 50%;
+  background: transparent;
+}
+.dot-logo span.on { background: var(--ink); }
+.dot-logo span.accent-blue { background: var(--cobalt); }
+.dot-logo span.accent-red { background: var(--pts-red); }
+.dot-logo span.accent-gold { background: #E5B949; }
+
+/* ==================== 00 SUITE HUB ==================== */
+#screen-hub {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background:
+    radial-gradient(circle at 22% 24%, rgba(230, 50, 41, 0.08), transparent 45%),
+    radial-gradient(circle at 78% 72%, rgba(29, 91, 255, 0.11), transparent 48%),
+    var(--bg);
+}
+.hub-top {
+  position: absolute;
+  top: 24px; left: 32px; right: 32px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.hub-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-size: 12px; font-weight: 700; color: var(--muted);
+}
+.hub-cards {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+  max-width: 960px; width: 100%; margin-top: 28px;
+}
+.hub-card {
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 24px; padding: 32px; display: flex; flex-direction: column; gap: 18px;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.25s cubic-bezier(.22,1,.36,1), border-color 0.2s, box-shadow 0.25s;
+}
+.hub-card:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.hub-card.foundry { border-color: var(--cobalt-border); }
+.hub-card.foundry:hover { border-color: var(--cobalt); }
+.hub-card.pts:hover { border-color: var(--pts-red); }
+.hub-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--muted); }
+
+/* ==================== TACTILE MICRO-INTERACTIONS (100% MATCHING POINT STORE PHYSICS!) ==================== */
+button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
+.btn, .quick-tile, .nav-item, .step-pill, .pill, .choice-card, .pts-jump-btn {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, color 0.15s ease;
+}
+.nav-item:hover { transform: translateX(3px); }
+.nav-item.active { transform: translateX(0); }
+.model-row { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+.model-row:hover { transform: translateX(3px); }
+.model-row:active { transform: scale(0.992); }
+.cert-panel, .summary-box { animation: drawerSlideIn 0.26s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes drawerSlideIn { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: translateX(0); } }
+.modal-backdrop.active .modal-box { animation: modalSpring 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes modalSpring { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.buddy-react { animation: buddyQuickPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) !important; }
+@keyframes buddyQuickPop { 0% { transform: scale(1) translateY(0); } 40% { transform: scale(1.12, 0.92) translateY(-9px); } 100% { transform: scale(1) translateY(0); } }
+
+/* ==================== 01 LOGIN (1:1 FIGMA + POINT STORE 3D MONOLITH!) ==================== */
+#screen-login {
+  flex-direction: column;
+  background: var(--bg);
+}
+.login-body-pts {
+  flex: 1; display: grid; grid-template-columns: 1.05fr 0.95fr;
+  max-width: 1120px; width: 100%; margin: 0 auto; padding: 0 40px 36px;
+  align-items: center; gap: 56px;
+}
+.login-hero-pts {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  perspective: 900px;
+}
+.monolith-3d {
+  width: 236px; height: 236px; border-radius: 38px;
+  background: #FFFFFF; border: 1.5px solid rgba(20, 20, 22, 0.14);
+  position: relative; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 26px 56px rgba(20, 20, 22, 0.11), 0 4px 12px rgba(0, 0, 0, 0.05);
+  transform-style: preserve-3d;
+  animation: monolithSway 4.2s ease-in-out infinite;
+}
+[data-theme="dark"] .monolith-3d {
+  background: #14161B; border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 28px 62px rgba(0, 0, 0, 0.58);
+}
+.monolith-3d::before {
+  content: ''; position: absolute; inset: 14px; border-radius: 26px;
+  background: #F4F3EE; border: 1px solid rgba(20, 20, 22, 0.06);
+}
+[data-theme="dark"] .monolith-3d::before {
+  background: #1B1E26; border-color: rgba(255, 255, 255, 0.08);
+}
+@keyframes monolithSway {
+  0%, 100% { transform: translateY(0px) rotateX(9deg) rotateY(14deg) rotateZ(-2deg); }
+  50% { transform: translateY(-10px) rotateX(3deg) rotateY(-12deg) rotateZ(1deg); }
+}
+.monolith-t {
+  display: grid; grid-template-columns: repeat(5, 17px); gap: 9px;
+  transform: translateZ(18px); position: relative; z-index: 2;
+}
+.monolith-t span {
+  width: 17px; height: 17px; border-radius: 50%; background: #141416; display: block;
+}
+[data-theme="dark"] .monolith-t span { background: #F5F4F0; }
+.monolith-t span.off { background: rgba(20, 20, 22, 0.11); width: 14px; height: 14px; margin: 1.5px; }
+[data-theme="dark"] .monolith-t span.off { background: rgba(255, 255, 255, 0.12); }
+.monolith-t span.blue { background: var(--cobalt); box-shadow: 0 0 20px rgba(29, 91, 255, 0.65); width: 17px; height: 17px; margin: 0; }
+
+.login-card-pts {
+  background: var(--surface);
+  border: 1.5px solid var(--cobalt-border);
+  box-shadow: 0 14px 36px rgba(29, 91, 255, 0.08), 0 2px 6px rgba(0, 0, 0, 0.03);
+  border-radius: 24px; padding: 34px;
+  display: flex; flex-direction: column; gap: 18px; max-width: 460px; width: 100%;
+}
+
+/* ==================== 01b PIXEL LOADING (1:1 FIGMA + WALKING PIKO ON 12 PIXEL BLOCKS!) ==================== */
+#screen-loading {
+  flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: var(--bg);
+}
+.loader-monolith { width: 152px; height: 152px; border-radius: 28px; }
+.loader-monolith::before { inset: 10px; border-radius: 20px; }
+.loader-monolith .monolith-t { grid-template-columns: repeat(5, 11px); gap: 6px; }
+.loader-monolith .monolith-t span { width: 11px; height: 11px; }
+.loader-monolith .monolith-t span.off { width: 9px; height: 9px; margin: 1px; }
+.loader-monolith .monolith-t span.blue { width: 11px; height: 11px; margin: 0; }
+.pixel-track-wrap { width: 390px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pixel-runner-lane { width: 100%; height: 48px; position: relative; }
+.pixel-runner {
+  position: absolute; bottom: 0; left: 0; width: 46px; height: 46px;
+  transition: left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: runnerHop 0.42s ease-in-out infinite;
+}
+@keyframes runnerHop {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+.pixel-bar-frame {
+  width: 100%; padding: 6px; border-radius: 10px;
+  background: var(--surface); border: 1.5px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px;
+}
+.pixel-block {
+  height: 18px; border-radius: 4px;
+  background: rgba(128, 128, 128, 0.22);
+  transition: background 0.14s steps(2), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.pixel-block.on { background: var(--ink); transform: scaleY(1.04); }
+.pixel-block.tip { background: var(--cobalt); box-shadow: 0 0 12px rgba(29, 91, 255, 0.65); }
+
+/* ==================== MAIN APP SHELL ==================== */
+#screen-app {
+  flex-direction: row;
+  padding: 12px 12px 12px 0;
+  background: var(--sidebar);
+}
+.sidebar {
+  width: 236px; flex-shrink: 0;
+  padding: 14px 16px 14px 18px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  gap: 14px;
+}
+.win-bar {
+  display: flex; align-items: center; justify-content: space-between;
+}
+.traffic { display: flex; gap: 6px; }
+.traffic i { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); display: block; }
+.brand-pill {
+  display: flex; align-items: center; gap: 8px; cursor: pointer;
+}
+.quick-tiles {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+}
+.quick-tile {
+  border-radius: 12px; padding: 12px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+  font-size: 12px; font-weight: 700; transition: all 0.16s ease;
+}
+.quick-tile:hover { border-color: var(--cobalt-border); }
+.quick-tile.active {
+  background: var(--cobalt); border-color: var(--cobalt); color: #FFFFFF;
+  box-shadow: 0 6px 18px rgba(29, 91, 255, 0.28);
+}
+.nav-section-title {
+  font-size: 10px; font-weight: 700; letter-spacing: 1px; color: var(--muted-2);
+  margin: 4px 0 4px 6px;
+}
+.nav-list { display: flex; flex-direction: column; gap: 4px; }
+.nav-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 9px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 500; color: var(--ink);
+  transition: background 0.14s, color 0.14s;
+}
+.nav-item:hover { background: rgba(128,128,128,0.08); }
+.nav-item.active {
+  background: var(--surface); border: 1px solid var(--cobalt-border);
+  color: var(--cobalt); font-weight: 700; box-shadow: var(--shadow-sm);
+}
+.nav-badge { font-size: 11px; color: var(--muted); }
+.nav-live {
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  background: var(--cobalt-soft); color: var(--cobalt);
+}
+
+.gpu-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.gpu-top { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.gpu-temp { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--green); }
+.gpu-temp.hot { color: var(--pts-red); }
+.gpu-temp i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: block; }
+.pts-jump-btn {
+  width: 100%; padding: 7px 10px; border-radius: 9px;
+  background: var(--sub); border: 1px solid rgba(230, 50, 41, 0.28);
+  font-size: 11.5px; font-weight: 700; color: var(--ink);
+  transition: background 0.15s, border-color 0.15s;
+}
+.pts-jump-btn:hover { border-color: var(--pts-red); color: var(--pts-red); }
+
+.user-pill {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; gap: 10px;
+}
+.avatar {
+  width: 32px; height: 32px; border-radius: 50%; background: var(--cobalt); color: #fff;
+  display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
+}
+
+/* ==================== MAIN CONTENT CANVAS ==================== */
+.main-canvas {
+  flex: 1; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 22px; padding: 28px 34px 136px 34px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 20px; position: relative;
+}
+.view { display: none; flex-direction: column; gap: 20px; height: 100%; }
+.view.active { display: flex; animation: fadeSlide 0.22s ease; }
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+}
+.page-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-title { font-size: 24px; font-weight: 800; letter-spacing: -0.3px; }
+.page-sub { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex-shrink: 0;
+  padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+}
+.pill-blue { background: var(--cobalt-soft); color: var(--cobalt); border: 1px solid var(--cobalt-border); }
+.pill-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+.pill-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+.pill-neutral { background: var(--sub); color: var(--muted); border: 1px solid var(--border); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; flex-shrink: 0;
+  padding: 10px 18px; border-radius: 12px; font-size: 13.5px; font-weight: 700;
+  transition: all 0.16s ease;
+}
+.btn-primary { background: var(--cobalt); color: #fff; }
+.btn-primary:hover { background: var(--cobalt-hover); transform: translateY(-1px); }
+.btn-secondary { background: var(--sub); color: var(--ink); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--border-strong); }
+.btn-outline-blue { background: var(--surface); color: var(--cobalt); border: 1.5px solid var(--cobalt); }
+.btn-outline-blue:hover { background: var(--cobalt-soft); }
+.btn-gold {
+  background: linear-gradient(135deg, #C79227 0%, #F5DC87 48%, #D8A534 100%);
+  color: #1C1406; box-shadow: 0 8px 24px rgba(216, 165, 52, 0.35);
+}
+.btn-gold:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+/* ==================== 02 MODEL LIBRARY + REAL 3D FLIPPING BIRTH CERT ==================== */
+.lib-grid {
+  display: grid; grid-template-columns: 1.2fr 0.95fr; gap: 24px; flex: 1; min-height: 0;
+}
+.model-list { display: flex; flex-direction: column; gap: 12px; }
+.model-row {
+  background: var(--sub); border: 1.5px solid var(--border); border-radius: 16px;
+  padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  cursor: pointer; transition: all 0.16s ease;
+}
+.model-row:hover { border-color: var(--border-strong); background: var(--card-hover); }
+.model-row.selected {
+  background: var(--surface); border-color: var(--cobalt);
+  box-shadow: 0 8px 24px rgba(29, 91, 255, 0.1);
+}
+.model-num { font-size: 18px; color: var(--muted-2); width: 28px; }
+.model-row.selected .model-num { color: var(--cobalt); }
+
+.cert-panel {
+  background: var(--sub); border: 1.2px solid var(--cobalt-border); align-self: start;
+  border-radius: 20px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+}
+.cert-3d-scene {
+  perspective: 1100px;
+  width: 100%;
+  height: 336px;
+  display: flex; align-items: center; justify-content: center;
+}
+.cert-3d-card {
+  width: 100%; height: 100%; position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+.cert-3d-card.flipped { transform: rotateY(180deg); }
+.cert-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border-radius: 18px; padding: 20px 22px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.cert-front {
+  background: var(--surface); border: 2px solid var(--cobalt);
+  box-shadow: 0 16px 36px rgba(29, 91, 255, 0.15);
+}
+.cert-back {
+  background: #0D1017; border: 2px solid #2E6BFF; color: #E5E9F0;
+  transform: rotateY(180deg);
+  box-shadow: 0 16px 36px rgba(29, 91, 255, 0.22);
+}
+.cert-spec-box {
+  background: var(--sub); border-radius: 12px; padding: 11px 13px;
+  display: flex; flex-direction: column; gap: 7px; font-size: 12px;
+}
+.cert-spec-row { display: flex; justify-content: space-between; gap: 8px; }
+.cert-spec-row span:first-child { color: var(--muted); }
+.cert-spec-row span:last-child { font-weight: 700; text-align: right; }
+.json-pre {
+  background: #07090E; border: 1px solid #1C2333; border-radius: 10px;
+  padding: 10px 12px; font-size: 10.5px; line-height: 1.5; overflow: auto; flex: 1; margin: 8px 0;
+  color: #A5F3FC;
+}
+
+/* ==================== 03 7-STEP WIZARD ==================== */
+.step-bar {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+}
+.step-pill {
+  padding: 8px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; text-align: center;
+  background: var(--sub); color: var(--muted); border: 1px solid transparent; transition: all 0.15s;
+}
+.step-pill.done { background: var(--cobalt-soft); color: var(--cobalt); }
+.step-pill.active { background: var(--cobalt); color: #fff; box-shadow: 0 4px 12px rgba(29,91,255,0.28); }
+.wizard-split {
+  display: grid; grid-template-columns: 1.45fr 0.85fr; gap: 24px; flex: 1; align-items: start;
+}
+.option-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.option-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.choice-card {
+  background: var(--sub); border: 1.5px solid var(--border); border-radius: 16px;
+  padding: 18px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+  transition: all 0.16s ease; text-align: left;
+}
+.choice-card:hover { border-color: var(--border-strong); }
+.choice-card.selected {
+  background: var(--surface); border-color: var(--cobalt);
+  box-shadow: 0 0 0 3px rgba(29, 91, 255, 0.12);
+}
+.choice-card.disabled { opacity: 0.55; cursor: not-allowed; }
+.summary-box {
+  background: var(--surface); border: 1.5px solid var(--cobalt-border);
+  border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px;
+}
+.slider-row {
+  display: grid; grid-template-columns: 82px 1fr 94px; align-items: center; gap: 14px;
+  font-size: 13px;
+}
+.slider-row input[type="range"] {
+  accent-color: var(--cobalt); width: 100%; cursor: pointer;
+}
+.toggle-switch {
+  width: 44px; height: 24px; border-radius: 999px; background: var(--border-strong);
+  position: relative; transition: background 0.2s; flex-shrink: 0;
+}
+.toggle-switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  border-radius: 50%; background: #fff; transition: transform 0.2s;
+}
+.toggle-switch.on { background: var(--cobalt); }
+.toggle-switch.on::after { transform: translateX(20px); }
+
+/* ==================== 04 TRAINING MONITOR ==================== */
+.monitor-grid { display: grid; grid-template-columns: 1.35fr 0.9fr; gap: 22px; flex: 1; }
+.panel-card {
+  background: var(--sub); border: 1px solid var(--border); border-radius: 18px; align-self: start;
+  padding: 20px; display: flex; flex-direction: column; gap: 14px;
+}
+.prog-bar-lg {
+  height: 12px; border-radius: 999px; background: var(--border); overflow: hidden;
+}
+.prog-bar-lg > div {
+  height: 100%; background: linear-gradient(90deg, var(--cobalt), #5C8EFF);
+  border-radius: 999px; transition: width 0.35s ease;
+}
+
+/* ==================== 04b GOLD 3D SEALING CEREMONY (SCHEME 1: LIGHT WHITE-GOLD + DARK BLACK-GOLD!) ==================== */
+#ceremony-overlay {
+  position: fixed; inset: 0; z-index: 900;
+  display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+  padding: 36px 24px;
+  animation: fadeIn 0.35s ease;
+}
+#ceremony-overlay.active { display: flex; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* Scheme 1 Light Mode: Ivory Ceramic White-Gold */
+[data-theme="light"] #ceremony-overlay {
+  background: radial-gradient(circle at 50% 44%, #FFFDF8 0%, #F5F2EA 58%, #E9E3D5 100%);
+  color: #1C1810;
+}
+/* Scheme 1 Dark Mode: Obsidian Black-Gold */
+[data-theme="dark"] #ceremony-overlay {
+  background: radial-gradient(circle at 50% 44%, #20190D 0%, #0D0E12 58%, #06070A 100%);
+  color: #FFFFFF;
+}
+
+.ceremony-stage {
+  width: 780px; max-width: 92vw; height: 470px;
+  border-radius: 24px; position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  border: 1.5px solid #D4A43C;
+  perspective: 1100px;
+}
+[data-theme="light"] .ceremony-stage {
+  background: radial-gradient(circle at 50% 50%, #FFFDF7 0%, #F7F2E4 62%, #EDE5D2 100%);
+  box-shadow: 0 24px 60px rgba(180, 134, 34, 0.18);
+}
+[data-theme="dark"] .ceremony-stage {
+  background: radial-gradient(circle at 50% 50%, #261E10 0%, #121216 62%, #090A0D 100%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+}
+
+.gold-aura {
+  position: absolute; width: 460px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 200, 76, 0.42), rgba(200, 146, 40, 0.12) 60%, transparent 72%);
+  pointer-events: none;
+  animation: auraPulse 3.2s ease-in-out infinite;
+}
+@keyframes auraPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.72; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+.gold-ring {
+  position: absolute; width: 200px; height: 200px; border-radius: 50%;
+  border: 2.5px solid #E5B949; opacity: 0; pointer-events: none;
+}
+.ceremony-playing .gold-ring.r1 { animation: ringBurst 1.1s cubic-bezier(.16,1,.3,1) 1.05s forwards; }
+.ceremony-playing .gold-ring.r2 { border-width: 1.5px; animation: ringBurst 1.25s cubic-bezier(.16,1,.3,1) 1.18s forwards; }
+@keyframes ringBurst {
+  0% { transform: scale(0.45); opacity: 0.95; }
+  100% { transform: scale(3.1); opacity: 0; }
+}
+
+.gold-3d-rotor {
+  width: 440px; height: 370px; position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: pointer;
+}
+.ceremony-playing .gold-3d-rotor:not(.flipped) {
+  animation: goldCardEnter 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.gold-3d-rotor.flipped { transform: rotateY(180deg) !important; }
+@keyframes goldCardEnter {
+  0% { transform: translateY(34px) translateZ(-50px) rotateX(16deg) rotateY(-22deg); opacity: 0; }
+  68% { transform: translateY(0) translateZ(16px) rotateX(5deg) rotateY(-7deg); opacity: 1; }
+  80% { transform: translateY(3px) translateZ(-6px) rotateX(6deg) rotateY(-6deg); opacity: 1; }
+  100% { transform: translateY(0) translateZ(18px) rotateX(5deg) rotateY(-7deg); opacity: 1; }
+}
+
+.gold-face {
+  position: absolute; inset: 0; border-radius: 20px; padding: 22px 24px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+  border: 2.5px solid #DFB042;
+}
+[data-theme="light"] .gold-front {
+  background: linear-gradient(135deg, #FFFFFF 0%, #FDFBF3 55%, #F6EDDC 100%);
+  box-shadow: 0 22px 48px rgba(176, 130, 32, 0.24);
+  color: #1C1810;
+}
+[data-theme="dark"] .gold-front {
+  background: linear-gradient(135deg, #1B1813 0%, #121318 52%, #201A10 100%);
+  box-shadow: 0 24px 54px rgba(230, 185, 72, 0.28);
+  color: #FFFFFF;
+}
+.gold-front::before {
+  content: ''; position: absolute; inset: 8px; border-radius: 14px;
+  border: 1px solid rgba(212, 163, 58, 0.38); pointer-events: none;
+}
+.gold-back {
+  background: linear-gradient(135deg, #12110E 0%, #0B0C10 100%);
+  color: #F4EFE4; transform: rotateY(180deg);
+  box-shadow: 0 24px 54px rgba(230, 185, 72, 0.26);
+}
+
+/* Shimmering Gold Foil Sweep! */
+.gold-sheen {
+  position: absolute; top: -80px; left: -240px; width: 160px; height: 540px;
+  transform: rotate(-22deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,232,148,0.28) 35%, rgba(255,255,255,0.85) 50%, rgba(235,186,62,0.28) 65%, transparent);
+  opacity: 0;
+}
+.ceremony-playing .gold-sheen {
+  animation: sheenSweep 2.6s ease-in-out 1.35s infinite;
+}
+@keyframes sheenSweep {
+  0% { transform: translateX(0) rotate(-22deg); opacity: 0; }
+  15% { opacity: 0.9; }
+  55% { transform: translateX(760px) rotate(-22deg); opacity: 0; }
+  100% { transform: translateX(760px) rotate(-22deg); opacity: 0; }
+}
+
+/* 3D Gold Embossed Medallion Drop! */
+.gold-medal {
+  position: absolute; top: 16px; right: 18px; width: 88px; height: 88px; border-radius: 50%;
+  background: linear-gradient(135deg, #B58122, #F8E5A0 38%, #DFAF42 62%, #FFF3C4 85%, #996815);
+  border: 2px solid #FFF7D6;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12px 24px rgba(0,0,0,0.34);
+  transform: translateZ(28px) rotate(-10deg);
+  opacity: 0;
+}
+.ceremony-playing .gold-medal {
+  animation: medalDrop 0.65s cubic-bezier(.22,1,.36,1) 0.7s forwards;
+}
+@keyframes medalDrop {
+  0% { transform: translateZ(220px) scale(1.75) rotate(-24deg); opacity: 0; }
+  75% { transform: translateZ(20px) scale(0.92) rotate(-10deg); opacity: 1; }
+  100% { transform: translateZ(28px) scale(1) rotate(-10deg); opacity: 1; }
+}
+.gold-medal-inner {
+  width: 72px; height: 72px; border-radius: 50%;
+  border: 1.5px solid #D9A638; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; line-height: 1.2;
+}
+[data-theme="light"] .gold-medal-inner { background: #FFFDF5; color: #91630D; }
+[data-theme="dark"] .gold-medal-inner { background: #261D09; color: #FFE89A; }
+
+.sparkle-star {
+  position: absolute; pointer-events: none; opacity: 0;
+  color: #E5B23A;
+}
+.ceremony-playing .sparkle-star {
+  animation: starTwinkle 2.4s ease-in-out var(--d, 1.1s) infinite;
+}
+@keyframes starTwinkle {
+  0%, 100% { transform: scale(0.35) rotate(-15deg); opacity: 0.15; }
+  50% { transform: scale(1.2) rotate(20deg); opacity: 1; }
+}
+
+/* ==================== MODALS (GGUF EXPORT + LOCAL TEST CHAT) ==================== */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 800; background: rgba(10, 12, 18, 0.56);
+  backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 24px;
+}
+.modal-backdrop.active { display: flex; animation: fadeIn 0.2s ease; }
+.modal-box {
+  width: 100%; max-width: 620px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 22px; padding: 26px 28px; box-shadow: var(--shadow-lg);
+  display: flex; flex-direction: column; gap: 16px;
+}
+
+/* ==================== DRAGGABLE 8-BIT PIXEL RPG PIKO AGENT (DUAL-LEVEL) ==================== */
+#piko-floating {
+  position: fixed;
+  right: 28px;
+  bottom: 24px;
+  z-index: 750;
+  user-select: none;
+  touch-action: none;
+}
+.rpg-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.rpg-tab {
+  margin-left: 12px;
+  margin-bottom: -2px;
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 9px;
+  background: #1B1E26;
+  border: 1.5px solid var(--cobalt);
+  border-bottom-color: #1B1E26;
+  border-radius: 6px 6px 0 0;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: grab;
+}
+.rpg-tab:active { cursor: grabbing; }
+.px-grip {
+  display: grid; grid-template-columns: repeat(2, 3px); gap: 2px;
+}
+.px-grip i { width: 3px; height: 3px; background: #838CA3; display: block; }
+.px-dot {
+  width: 6px; height: 6px; background: var(--cobalt); display: block;
+}
+.px-dot.pulse { animation: pxBlink 1.2s ease-in-out infinite; }
+.px-dot.green { background: #22C55E; }
+.px-dot.red { background: #E63229; }
+@keyframes pxBlink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+.rpg-outer {
+  background: var(--rpg-bg);
+  border: 2px solid #252932;
+  border-radius: 6px;
+  padding: 5px;
+  box-shadow: 0 18px 40px rgba(8, 12, 24, 0.38), 0 0 0 1px rgba(29, 91, 255, 0.25);
+}
+.rpg-inner {
+  border: 1.4px solid var(--cobalt);
+  border-radius: 4px;
+  background: var(--rpg-bg);
+  color: var(--rpg-ink);
+  padding: 13px 15px;
+}
+.piko-portrait {
+  width: 52px; height: 52px; border-radius: 4px; flex-shrink: 0;
+  background: #0B0D12; border: 1.2px solid #343946;
+  position: relative; display: grid; place-items: center;
+}
+.piko-portrait .corner-px {
+  position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; background: var(--cobalt);
+}
+.piko-sprite { image-rendering: pixelated; }
+.piko-bob { animation: pikoBob 2s ease-in-out infinite; }
+@keyframes pikoBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* Level 1 Collapsed Bar */
+.piko-collapsed { width: 380px; }
+.piko-collapsed-row { display: flex; align-items: center; gap: 14px; cursor: pointer; }
+.px-progress-bar { display: flex; gap: 3px; margin: 7px 0; }
+.px-block {
+  height: 8px; flex: 1; border-radius: 1px; background: #252A36; transition: background 0.2s;
+}
+.px-block.lit { background: var(--cobalt); box-shadow: 0 0 8px rgba(29,91,255,0.45); }
+.tri-blink { color: #6B9BFF; animation: pxBlink 1s infinite; }
+
+/* Level 2 Expanded Window */
+.piko-expanded { width: 376px; display: none; }
+.piko-expanded.open { display: block; animation: popIn 0.22s cubic-bezier(.22,1,.36,1); }
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.piko-win-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 10px; border-bottom: 1px solid #262B38; margin-bottom: 10px;
+}
+.piko-chat-body {
+  display: flex; flex-direction: column; gap: 10px; max-height: 310px; overflow-y: auto;
+}
+.claude-task-card {
+  background: #0D0F14; border: 1.2px solid var(--cobalt); border-radius: 4px;
+  padding: 11px 12px; display: flex; flex-direction: column; gap: 8px;
+}
+.claude-step {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 11.5px; padding: 4px 6px; border-radius: 4px;
+}
+.claude-step.active {
+  background: #142245; border: 1px solid var(--cobalt); color: #FFFFFF; font-weight: 700;
+}
+.claude-step.done { color: #9BA3B4; }
+.claude-step.todo { color: #5C657A; }
+.piko-input-row {
+  margin-top: 10px; display: flex; align-items: center; gap: 6px;
+  background: #0D0F14; border: 1px solid #2B3140; border-radius: 4px; padding: 5px 6px 5px 10px;
+}
+.piko-input-row input {
+  flex: 1; background: none; border: none; color: #F4F5F7; font-size: 12px; outline: none;
+}
+.icon-sq-btn {
+  width: 28px; height: 28px; border-radius: 4px; display: grid; place-items: center; flex-shrink: 0;
+  transition: transform 0.12s, opacity 0.15s;
+}
+.icon-sq-btn:hover { opacity: 0.9; transform: scale(1.04); }
+.icon-sq-btn.stop { background: #26181C; border: 1px solid #5E2B31; color: #FF7A74; }
+.icon-sq-btn.send { background: var(--cobalt); color: #FFFFFF; }
+.icon-chevron-btn {
+  width: 22px; height: 22px; border-radius: 4px; background: #1B2233; color: #9BB6FF;
+  display: grid; place-items: center; transition: transform 0.2s;
+}
+.icon-chevron-btn.collapsed svg { transform: rotate(180deg); }
+
+/* Toast */
+#toast {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-20px);
+  z-index: 1200; background: #14161B; color: #fff; border: 1px solid var(--cobalt);
+  padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  opacity: 0; pointer-events: none; transition: all 0.25s ease;
+  box-shadow: 0 12px 28px rgba(0,0,0,0.3);
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ==================== 00 SUITE HUB ==================== -->
+<section id="screen-hub" class="screen-layer">
+  <div class="hub-top">
+    <div class="hub-badge"><span class="doto" style="color:var(--cobalt)">TOPPOINT</span> 本地 AI 雙軟件工作台</div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-secondary" onclick="toggleTheme()" id="hub-theme-btn">☀ 淺色 / 深色</button>
+    </div>
+  </div>
+  <div style="text-align:center;max-width:620px;">
+    <h1 style="font-size:32px;font-weight:900;letter-spacing:-0.5px;">選擇你要開啟的 TopPoint 工具</h1>
+    <p style="font-size:14.5px;color:var(--muted);margin-top:8px;">兩套軟件共用本機安全資料夾與同一套操作語言，100% 離線保護你的資料與模型。</p>
+  </div>
+  <div class="hub-cards">
+    <div class="hub-card pts">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="dot-logo lg" data-logo="P"></div>
+        <span class="pill pill-neutral mono">PTS v0.3</span>
+      </div>
+      <div>
+        <h2 style="font-size:22px;font-weight:800;">Point Store</h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:4px;">整理筆記、轉成乾淨數據包，並完成本機安全檢查。</p>
+      </div>
+      <ul class="hub-list">
+        <li>• 一鍵整理對話與筆記為標準數據包</li>
+        <li>• 本機自動過濾個人私隱與異常內容</li>
+        <li>• 與 Foundry 無縫對接數據包</li>
+      </ul>
+      <button class="btn btn-secondary" style="margin-top:auto;" onclick="openPointStoreApp()">開啟 Point Store →</button>
+    </div>
+    <div class="hub-card foundry">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div class="dot-logo lg" data-logo="T"></div>
+        <span class="pill pill-blue mono">TPF v0.4</span>
+      </div>
+      <div>
+        <h2 style="font-size:22px;font-weight:800;">TopPoint Foundry</h2>
+        <p style="font-size:13.5px;color:var(--muted);margin-top:4px;">在自己電腦從零訓練專屬模型、強化微調，並簽發 3D 封裝證書。</p>
+      </div>
+      <ul class="hub-list">
+        <li>• 7 步全人話引導，零程式基礎都能上手</li>
+        <li>• 實時監控顯卡溫度，過熱自動暫停保護</li>
+        <li>• 內建 3D 封裝證書正反面驗證與本機試聊</li>
+      </ul>
+      <button class="btn btn-primary" style="margin-top:auto;" onclick="goScreen('login')">進入 TopPoint Foundry →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 01 FOUNDRY LOGIN (1:1 FIGMA & POINT STORE MONOLITH!) ==================== -->
+<section id="screen-login" class="screen-layer active">
+  <div style="display:flex;justify-content:space-between;align-items:center;padding:22px 32px;">
+    <button class="btn btn-secondary" style="padding:7px 14px;font-size:12px;border-radius:999px;" onclick="goScreen('hub')">← 雙軟件啟動頁</button>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-secondary" style="padding:7px 14px;font-size:12px;border-radius:999px;" onclick="showToast('目前語言：繁體中文')">繁體中文 ▾</button>
+      <button class="btn btn-secondary" style="padding:7px 14px;font-size:12px;border-radius:999px;" onclick="toggleTheme()">◐ 切換淺色 / 深色</button>
+    </div>
+  </div>
+  <div class="login-body-pts">
+    <!-- LEFT: 3D Floating Ceramic Monolith T1 + Doto TOPPOINT FOUNDRY -->
+    <div class="login-hero-pts">
+      <div class="monolith-3d">
+        <div class="monolith-t" data-monolith="T"></div>
+      </div>
+      <div style="text-align:center;">
+        <div class="doto" style="font-size:28px;letter-spacing:3px;color:var(--ink);">TOPPOINT FOUNDRY</div>
+        <div style="font-size:14px;color:var(--muted);margin-top:6px;">在自己的電腦訓練專屬 AI 模型</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Exact Figma Google / Local Login Card -->
+    <div class="login-card-pts">
+      <div style="display:inline-flex;align-items:center;gap:10px;background:var(--sub);border:1px solid var(--border);border-radius:999px;padding:7px 16px 7px 10px;align-self:flex-start;">
+        <canvas class="piko-sprite piko-bob" data-piko="idle" width="26" height="26"></canvas>
+        <span style="font-size:12.5px;font-weight:700;color:var(--ink);">Piko Agent：顯卡就緒，隨時可以開工！</span>
+      </div>
+
+      <div>
+        <h1 style="font-size:24px;font-weight:900;">登入 TopPoint Foundry</h1>
+        <p style="font-size:13px;color:var(--muted);margin-top:4px;">登入帳號並確認本機硬體與儲存位置，全程本機運算。</p>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;background:var(--sub);border:1px solid var(--border);border-radius:12px;padding:11px 14px;font-size:12.5px;font-weight:700;">
+        <span><span style="color:#22C55E;">●</span> 本機硬體就緒 · RTX 4060 (12 GB 顯卡記憶體)</span>
+        <span class="mono" style="color:var(--green);">PASS</span>
+      </div>
+
+      <button class="btn btn-primary" style="padding:14px;font-size:14.5px;border-radius:14px;" onclick="startLoginFlow()">使用 Google 帳戶繼續</button>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;font-size:12.5px;">
+        <span style="color:var(--muted);">沒有網路連線？</span>
+        <button style="font-weight:700;color:var(--ink);" onclick="startLoginFlow()">使用離線本機帳號 →</button>
+      </div>
+
+      <div style="background:var(--sub);border:1px solid var(--border);border-radius:14px;padding:12px 16px;display:flex;flex-direction:column;gap:8px;font-size:12.5px;">
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">Foundry 模型位置</span><strong class="mono">D:\TPF</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted);">連結 Point Store 資料夾</span><strong class="mono">D:\PTS</strong></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:2px;">
+        <button style="color:var(--muted);" onclick="goScreen('hub')">← 返回雙軟件啟動頁</button>
+        <button style="color:var(--cobalt);font-weight:700;" onclick="openPointStoreApp()">開啟 Point Store</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== 01b PIXEL LOADING (1:1 FIGMA WALKING PIKO ON 12 PIXEL BLOCKS!) ==================== -->
+<section id="screen-loading" class="screen-layer">
+  <div class="monolith-3d loader-monolith">
+    <div class="monolith-t" data-monolith="T"></div>
+  </div>
+  <div class="doto" style="font-size:22px;letter-spacing:3px;color:var(--ink);">TOPPOINT FOUNDRY</div>
+
+  <div class="pixel-track-wrap">
+    <div class="pixel-runner-lane">
+      <div class="pixel-runner" id="loader-piko-runner">
+        <canvas class="piko-sprite" data-piko="forge" width="46" height="46"></canvas>
+      </div>
+    </div>
+    <div class="pixel-bar-frame" id="loader-pixel-blocks"></div>
+    <div style="width:100%;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;margin-top:4px;">
+      <div style="display:flex;align-items:center;gap:8px;color:var(--muted);">
+        <div class="dot-logo" data-logo="T" style="width:14px;height:14px;gap:1.5px;"></div>
+        <span id="loader-status">正在啟動 Piko Agent 小助手並檢查電腦硬體...</span>
+      </div>
+      <span class="mono" style="font-weight:700;color:var(--cobalt);" id="loader-pct">0%</span>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== MAIN APP SHELL (02 – 07) ==================== -->
+<section id="screen-app" class="screen-layer">
+  <aside class="sidebar">
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="win-bar">
+        <div class="traffic"><i></i><i></i><i></i></div>
+        <div class="brand-pill" onclick="goScreen('hub')" title="返回雙軟件啟動頁">
+          <div class="dot-logo" data-logo="T"></div>
+          <span class="doto" style="font-size:12px;color:var(--muted);">TPF 0.4</span>
+        </div>
+      </div>
+
+      <!-- Unified Quick Action Tiles (ONLY active tile is Cobalt Blue!) -->
+      <div class="quick-tiles">
+        <button class="quick-tile" id="tile-wizard" onclick="openView('wizard')">
+          <span style="font-size:14px;">◆</span>
+          <span>建立模型</span>
+        </button>
+        <button class="quick-tile" id="tile-refine" onclick="openView('refine')">
+          <span style="font-size:14px;">✦</span>
+          <span>強化微調</span>
+        </button>
+      </div>
+
+      <div>
+        <div class="nav-section-title mono">FOUNDRY</div>
+        <div class="nav-list">
+          <button class="nav-item active" id="nav-library" onclick="openView('library')">
+            <span>模型庫</span>
+            <span class="nav-badge mono" id="sidebar-model-count">04</span>
+          </button>
+          <button class="nav-item" id="nav-monitor" onclick="openView('monitor')">
+            <span>訓練監控</span>
+            <span class="nav-live" id="sidebar-live-badge">LIVE</span>
+          </button>
+          <button class="nav-item" id="nav-safety" onclick="openView('safety')">
+            <span>安全與權限</span>
+          </button>
+          <button class="nav-item" id="nav-settings" onclick="openView('settings')">
+            <span>設定</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Consistent GPU + Point Store Card on EVERY single page! -->
+      <div class="gpu-card">
+        <div class="gpu-top">
+          <span>本機顯卡</span>
+          <span class="gpu-temp" id="sidebar-gpu-temp"><i></i><span class="mono" id="sidebar-gpu-val">64°C</span></span>
+        </div>
+        <div class="mono" style="font-size:12px;font-weight:700;">RTX 4060 · 12 GB</div>
+        <button class="pts-jump-btn" onclick="openPointStoreApp()">↗ 另開 Point Store</button>
+      </div>
+    </div>
+
+    <div class="user-pill">
+      <div class="avatar">A</div>
+      <div style="min-width:0;">
+        <div style="font-size:12.5px;font-weight:700;">Alex Chan</div>
+        <div class="mono" style="font-size:10.5px;color:var(--muted);">alex@demo.local</div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main-canvas">
+    <!-- ========== 02 MODEL LIBRARY ========== -->
+    <div class="view active" id="view-library">
+      <div class="page-header">
+        <div>
+          <div class="page-title-row">
+            <h1 class="page-title">模型庫</h1>
+            <span class="doto" style="font-size:13px;color:var(--muted);" id="lib-count-label">04 MODELS</span>
+            <span class="pill pill-green">● 全部已通過驗證</span>
+          </div>
+          <p class="page-sub">管理所有本機模型、互動 3D 出世紙與微調紀錄。</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-secondary" onclick="openGoldCeremony()">✦ 預覽 3D 封簽儀式</button>
+          <button class="btn btn-primary" onclick="openView('wizard')">+ 建立新模型</button>
+        </div>
+      </div>
+
+      <div class="lib-grid">
+        <div class="model-list" id="model-list"></div>
+
+        <!-- Live 3D Two-Sided Flipping Birth Certificate -->
+        <div class="cert-panel">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span class="doto" style="font-size:12px;color:var(--cobalt);">● BIRTH CERTIFICATE · <span id="cert-index">01</span></span>
+            <button class="btn btn-secondary" style="padding:6px 12px;font-size:12px;" onclick="toggleLibCertFlip()">↻ 3D 翻轉看原檔</button>
+          </div>
+
+          <div class="cert-3d-scene" id="lib-cert-scene">
+            <div class="cert-3d-card" id="lib-cert-card" onclick="toggleLibCertFlip()">
+              <!-- FRONT FACE -->
+              <div class="cert-face cert-front">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <div class="dot-logo" data-logo="T" style="width:18px;height:18px;gap:2px;"></div>
+                    <strong style="font-size:13px;">TOPPOINT 出世紙</strong>
+                  </div>
+                  <span class="pill pill-blue" style="font-size:10.5px;" id="cert-seal-pill">已封簽 · 不可改動</span>
+                </div>
+                <div>
+                  <div class="mono" style="font-size:20px;font-weight:700;" id="cert-name">canton_daily_64m</div>
+                  <div class="mono" style="font-size:10.5px;color:var(--cobalt);margin-top:2px;" id="cert-id">tpfbc_20261205_9a4f1c82b01e</div>
+                </div>
+                <div class="cert-spec-box" id="cert-specs"></div>
+                <div style="display:flex;justify-content:space-between;font-size:11px;">
+                  <span style="color:var(--green);font-weight:700;">100% 本機離線封簽 ✓</span>
+                  <span style="color:var(--cobalt);font-weight:700;">↻ 點擊卡片 3D 翻面</span>
+                </div>
+              </div>
+              <!-- BACK FACE (READ-ONLY JSON) -->
+              <div class="cert-face cert-back">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span class="mono" style="font-size:11.5px;color:#4ADE80;font-weight:700;">● tpf.birth_certificate.v0.2</span>
+                  <span class="pill" style="background:#172547;color:#8FB2FF;border:1px solid #2E6BFF;font-size:9.5px;">READ-ONLY JSON</span>
+                </div>
+                <pre class="json-pre mono" id="cert-json"></pre>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+                  <button class="btn btn-secondary" style="padding:4px 10px;font-size:11px;background:#1A2233;color:#E5E9F0;border-color:#2E3B56;" onclick="event.stopPropagation();copyCertJson()">複製 JSON</button>
+                  <span style="color:#7CA4FF;font-weight:700;">↻ 翻回正面摘要</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;">
+            <button class="btn btn-primary" onclick="openExportModal()">匯出模型檔</button>
+            <button class="btn btn-secondary" onclick="openView('refine')">強化微調</button>
+            <button class="btn btn-secondary" onclick="openChatModal()">本機試聊</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 03 ESTABLISH MODEL 7-STEP WIZARD ========== -->
+    <div class="view" id="view-wizard">
+      <div class="page-header">
+        <div>
+          <div class="page-title-row">
+            <h1 class="page-title" id="wiz-title">第 1 步 · 選擇模型大小</h1>
+            <span class="pill pill-blue mono" id="wiz-step-badge">STEP 1 / 7</span>
+          </div>
+          <p class="page-sub" id="wiz-sub">模型越大能學到越多知識，但需要較多顯卡空間與訓練時間。</p>
+        </div>
+        <button class="btn btn-secondary" onclick="runPikoAutoPreset()">✦ 請 Piko 自動填寫推薦設定</button>
+      </div>
+
+      <div class="step-bar" id="wiz-step-bar"></div>
+      <div class="wizard-split" id="wiz-body"></div>
+    </div>
+
+    <!-- ========== 04 TRAINING MONITOR ========== -->
+    <div class="view" id="view-monitor">
+      <div class="page-header">
+        <div>
+          <div class="page-title-row">
+            <h1 class="page-title">訓練監控</h1>
+            <span class="pill pill-blue" id="mon-status-pill">● 正在本機訓練中</span>
+          </div>
+          <p class="page-sub">全程在本機顯卡運行，溫度偏高會自動安全暫停，隨時可放心離開。</p>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-secondary" onclick="toggleOverheatSim()" id="btn-overheat">模擬高溫保護測試</button>
+          <button class="btn btn-secondary" onclick="restartTrainingSim()">重新示範訓練</button>
+          <button class="btn btn-gold" id="btn-apply-seal" onclick="openGoldCeremony()" style="display:none;">✦ 申請封裝證書（正式封簽）→</button>
+        </div>
+      </div>
+
+      <div class="monitor-grid">
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;">
+            <div>
+              <div class="mono" style="font-size:18px;font-weight:700;" id="mon-model-name">canton_daily_64m</div>
+              <div style="font-size:12.5px;color:var(--muted);margin-top:2px;" id="mon-stage-text">階段 2 / 3 · 正在消化 3 份數據包並優化語氣</div>
+            </div>
+            <div class="doto" style="font-size:32px;color:var(--cobalt);" id="mon-pct">64%</div>
+          </div>
+
+          <div class="prog-bar-lg"><div id="mon-bar" style="width:64%;"></div></div>
+
+          <!-- Clean SVG Learning Curve -->
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;">
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:10px;">
+              <span>模型理解準確度趨勢（越平穩代表學得越紮實）</span>
+              <span class="mono" style="color:var(--green);font-weight:700;">穩定收斂中 ✓</span>
+            </div>
+            <svg viewBox="0 0 540 150" style="width:100%;height:145px;">
+              <defs>
+                <linearGradient id="curveGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1D5BFF" stop-opacity="0.28"/>
+                  <stop offset="100%" stop-color="#1D5BFF" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="35" x2="540" y2="35" stroke="currentColor" opacity="0.08"/>
+              <line x1="0" y1="75" x2="540" y2="75" stroke="currentColor" opacity="0.08"/>
+              <line x1="0" y1="115" x2="540" y2="115" stroke="currentColor" opacity="0.08"/>
+              <path d="M 10 132 Q 90 95, 170 72 T 340 42 T 530 26 L 530 145 L 10 145 Z" fill="url(#curveGrad)"/>
+              <path d="M 10 132 Q 90 95, 170 72 T 340 42 T 530 26" fill="none" stroke="#1D5BFF" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="530" cy="26" r="5" fill="#1D5BFF"/>
+            </svg>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;">
+              <div style="font-size:11.5px;color:var(--muted);">預估剩餘時間</div>
+              <div class="doto" style="font-size:20px;margin-top:4px;" id="mon-eta">00:04</div>
+            </div>
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;">
+              <div style="font-size:11.5px;color:var(--muted);">顯卡溫度</div>
+              <div class="doto" style="font-size:20px;margin-top:4px;color:var(--green);" id="mon-temp">64°C</div>
+            </div>
+            <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;">
+              <div style="font-size:11.5px;color:var(--muted);">顯卡佔用</div>
+              <div class="doto" style="font-size:20px;margin-top:4px;">4.2 GB</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div style="font-size:14.5px;font-weight:800;">本機安全與封裝檢查清單</div>
+          <div id="mon-checklist" style="display:flex;flex-direction:column;gap:10px;font-size:13px;"></div>
+          <div style="margin-top:auto;background:var(--surface);border:1px solid var(--cobalt-border);border-radius:14px;padding:14px;">
+            <div style="font-size:12.5px;font-weight:700;color:var(--cobalt);">訓練達 100% 後自動解鎖</div>
+            <p style="font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6;">點擊上方金色按鈕「✦ 申請封裝證書」，即可觸發專屬白金／黑金 3D 立體壓章封簽儀式。</p>
+            <button class="btn btn-gold" style="width:100%;margin-top:10px;" onclick="completeAndSealNow()">跳至 100% 並申請封裝證書 →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 05 REFINE MODEL ========== -->
+    <div class="view" id="view-refine">
+      <div class="page-header">
+        <div>
+          <div class="page-title-row">
+            <h1 class="page-title">強化微調</h1>
+            <span class="pill pill-blue">建立新版本 · 絕不覆蓋原模型</span>
+          </div>
+          <p class="page-sub">選擇已完成的模型，加入新數據包進行強化，原本的模型與出世紙會完整保留。</p>
+        </div>
+      </div>
+      <div class="wizard-split">
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div style="font-size:13.5px;font-weight:800;">01 · 選擇要強化的模型（僅顯示已完成封簽的模型）</div>
+          <div class="choice-card selected">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong class="mono">canton_daily_64m (v1.0)</strong>
+              <span class="pill pill-blue">● 已選取</span>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">標準版 64M · 粵語為主 · 3 份數據包</span>
+          </div>
+          <div style="font-size:13.5px;font-weight:800;margin-top:6px;">02 · 選擇要加入的數據包（僅顯示已通過安全檢查）</div>
+          <div class="choice-card selected">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong class="mono">posttrain_polite_zh (v1.0)</strong>
+              <span class="pill pill-blue">✓ 已選取</span>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">客服禮貌回覆數據包 · 18,400 字 · 已通過安全檢查 ✓</span>
+          </div>
+          <div class="choice-card" onclick="this.classList.toggle('selected')">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong class="mono">team_math_sft (v1.2)</strong>
+              <span class="pill pill-neutral">點選加入</span>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">步驟推理數據包 · 8,410 字 · 已通過安全檢查 ✓</span>
+          </div>
+        </div>
+        <div class="summary-box">
+          <div style="font-size:15px;font-weight:800;">微調紀錄預覽</div>
+          <div class="cert-spec-box">
+            <div class="cert-spec-row"><span>原模型（完整保留）</span><span class="mono">canton_daily_64m v1.0</span></div>
+            <div class="cert-spec-row"><span>強化方式</span><span>本機輕量強化</span></div>
+            <div class="cert-spec-row"><span>新產出版本</span><span class="mono">canton_daily_64m v1.2</span></div>
+            <div class="cert-spec-row"><span>紀錄狀態</span><span>封簽後永久鎖定</span></div>
+          </div>
+          <button class="btn btn-primary" onclick="openView('monitor');restartTrainingSim('canton_daily_64m v1.2')">開始強化並建立新版本 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 06 SAFETY & PERMISSIONS ========== -->
+    <div class="view" id="view-safety">
+      <div class="page-header">
+        <div>
+          <div class="page-title-row">
+            <h1 class="page-title">安全與權限</h1>
+            <span class="pill pill-green">● 離線保護運作中</span>
+          </div>
+          <p class="page-sub">集中管理每個模型能存取的工具與本機資料夾，所有操作事前均需你批准。</p>
+        </div>
+      </div>
+      <div class="option-grid-2">
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>預設完全離線模式</strong>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px;">禁止任何模型或訓練程序在未授權下連接外部網路。</div>
+            </div>
+            <button class="toggle-switch on" onclick="this.classList.toggle('on');showToast('已更新離線保護設定')"></button>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>呼叫工具前每次詢問確認</strong>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px;">讀取資料夾或寫入記事前跳出視窗讓你核准。</div>
+            </div>
+            <button class="toggle-switch on" onclick="this.classList.toggle('on');showToast('已更新工具核准規則')"></button>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>僅接受 Point Store 已檢查數據包</strong>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px;">自動阻擋未經安全掃描的陌生文字檔進入訓練。</div>
+            </div>
+            <button class="toggle-switch on" onclick="this.classList.toggle('on')"></button>
+          </div>
+        </div>
+        <div class="panel-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div>
+              <strong>顯卡高溫自動安全暫停（82°C）</strong>
+              <div style="font-size:12px;color:var(--muted);margin-top:3px;">保護筆電與顯卡壽命，降溫後自動接續進度。</div>
+            </div>
+            <button class="toggle-switch on" onclick="this.classList.toggle('on')"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 07 SETTINGS ========== -->
+    <div class="view" id="view-settings">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Foundry 設定</h1>
+          <p class="page-sub">調整介面外觀、語言、本機資料夾與顯卡安全溫度上限。</p>
+        </div>
+      </div>
+      <div class="option-grid-2">
+        <div class="panel-card">
+          <strong>外觀主題（同步切換白金／黑金 3D 封簽儀式）</strong>
+          <div style="display:flex;gap:10px;">
+            <button class="btn btn-secondary" style="flex:1;" onclick="setTheme('light')">☀ 淺色陶瓷白（白金儀式）</button>
+            <button class="btn btn-secondary" style="flex:1;" onclick="setTheme('dark')">☾ 深色黑曜石（黑金儀式）</button>
+          </div>
+        </div>
+        <div class="panel-card">
+          <strong>顯示語言（僅保留三語）</strong>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-primary" style="flex:1;" onclick="showToast('已選取：繁體中文')">繁體中文</button>
+            <button class="btn btn-secondary" style="flex:1;" onclick="showToast('已選取：简体中文')">简体中文</button>
+            <button class="btn btn-secondary" style="flex:1;" onclick="showToast('Language: English')">English</button>
+          </div>
+        </div>
+        <div class="panel-card">
+          <strong>本機資料夾路徑</strong>
+          <div class="cert-spec-box">
+            <div class="cert-spec-row"><span>Foundry 模型與出世紙</span><span class="mono">D:\TPF</span></div>
+            <div class="cert-spec-row"><span>Point Store 數據包連結</span><span class="mono">D:\PTS</span></div>
+            <div class="cert-spec-row"><span>匯出模型檔資料夾</span><span class="mono">D:\TPF\exports</span></div>
+          </div>
+        </div>
+        <div class="panel-card">
+          <strong>顯卡高溫暫停門檻</strong>
+          <div class="slider-row" style="grid-template-columns:1fr 64px;">
+            <input type="range" min="75" max="88" value="82" oninput="document.getElementById('temp-cap').textContent=this.value+'°C'" />
+            <span class="doto" style="font-size:18px;color:var(--cobalt);text-align:right;" id="temp-cap">82°C</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- ==================== 04b GOLD 3D SEALING CEREMONY (SCHEME 1: AUTO LIGHT WHITE-GOLD / DARK BLACK-GOLD) ==================== -->
+<div id="ceremony-overlay">
+  <button class="btn btn-secondary" style="position:absolute;top:28px;right:32px;border-radius:999px;padding:7px 16px;font-size:12px;" onclick="closeGoldCeremony()">返回模型庫 ✕</button>
+
+  <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;">
+    <span class="doto" style="font-size:11.5px;padding:5px 16px;border-radius:999px;border:1.2px solid #D4A33A;color:#C49124;background:rgba(212,163,58,0.12);">✦ OFFICIAL SEAL CEREMONY · 封裝完成</span>
+    <h1 style="font-size:30px;font-weight:900;">專屬封裝證書已正式封簽</h1>
+    <p style="font-size:13.5px;opacity:0.72;">你的專屬本機模型 <span class="mono" id="ceremony-model-label">canton_daily_64m</span> 已通過全部安全與來源驗證，並永久鎖定於本機。</p>
+  </div>
+
+  <div class="ceremony-stage" id="ceremony-stage">
+    <div class="gold-aura"></div>
+    <div class="gold-ring r1"></div>
+    <div class="gold-ring r2"></div>
+
+    <!-- 8 Twinkling 4-Point Diamond Gold Sparkles -->
+    <svg class="sparkle-star" style="top:46px;left:130px;width:26px;--d:1.05s" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0 Q12 9 24 12 Q12 15 12 24 Q12 15 0 12 Q12 9 12 0Z"/></svg>
+    <svg class="sparkle-star" style="top:34px;right:126px;width:30px;--d:1.18s" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0 Q12 9 24 12 Q12 15 12 24 Q12 15 0 12 Q12 9 12 0Z"/></svg>
+    <svg class="sparkle-star" style="top:170px;right:96px;width:18px;--d:1.35s" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0 Q12 9 24 12 Q12 15 12 24 Q12 15 0 12 Q12 9 12 0Z"/></svg>
+    <svg class="sparkle-star" style="bottom:68px;left:118px;width:22px;--d:1.28s" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0 Q12 9 24 12 Q12 15 12 24 Q12 15 0 12 Q12 9 12 0Z"/></svg>
+    <svg class="sparkle-star" style="bottom:36px;right:148px;width:26px;--d:1.45s" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0 Q12 9 24 12 Q12 15 12 24 Q12 15 0 12 Q12 9 12 0Z"/></svg>
+    <svg class="sparkle-star" style="top:22px;left:240px;width:16px;--d:1.55s" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0 Q12 9 24 12 Q12 15 12 24 Q12 15 0 12 Q12 9 12 0Z"/></svg>
+    <svg class="sparkle-star" style="bottom:28px;left:270px;width:18px;--d:1.65s" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0 Q12 9 24 12 Q12 15 12 24 Q12 15 0 12 Q12 9 12 0Z"/></svg>
+    <svg class="sparkle-star" style="top:260px;left:98px;width:16px;--d:1.75s" viewBox="0 0 24 24"><path fill="currentColor" d="M12 0 Q12 9 24 12 Q12 15 12 24 Q12 15 0 12 Q12 9 12 0Z"/></svg>
+
+    <div class="gold-3d-rotor" id="gold-rotor" onclick="toggleGoldFlip()">
+      <div class="gold-face gold-front">
+        <div class="gold-sheen"></div>
+        <div class="gold-medal">
+          <div class="gold-medal-inner">
+            <span style="font-size:14px;">✦</span>
+            <span class="doto" style="font-size:10.5px;">SEALED</span>
+            <span style="font-size:10px;font-weight:700;">已封簽</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="dot-logo" data-logo="T-gold" style="width:22px;height:22px;gap:2px;"></div>
+          <div>
+            <div style="font-size:14px;font-weight:800;color:#C49226;">TOPPOINT 封裝證書</div>
+            <div class="doto" style="font-size:9px;color:#B38A36;">OFFICIAL SEALED CERTIFICATE</div>
+          </div>
+        </div>
+        <div>
+          <div class="mono" style="font-size:23px;font-weight:700;" id="gold-cert-name">canton_daily_64m</div>
+          <div class="mono" style="font-size:11px;color:#C49226;margin-top:2px;">TPF-SEAL-20261206-9F2A8C</div>
+        </div>
+        <div style="border-radius:12px;padding:11px 14px;border:1px solid rgba(212,163,58,0.34);background:rgba(212,163,58,0.08);display:flex;flex-direction:column;gap:7px;font-size:12px;">
+          <div class="cert-spec-row"><span>模型大小</span><span>標準版 64M · 從零訓練</span></div>
+          <div class="cert-spec-row"><span>主要語言</span><span>粵語為主（支援繁中・英文）</span></div>
+          <div class="cert-spec-row"><span>數據包來源</span><span>3 份已檢查數據包（17,660 字）</span></div>
+          <div class="cert-spec-row"><span>安全承諾</span><span style="color:#C49226;">100% 本機封裝 · 永久不可改動 ✓</span></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;opacity:0.85;">
+          <span>封裝日期 2026-12-06</span>
+          <span class="doto" style="color:#C49226;">✦ GOLD SEALED · 3D VERIFIED</span>
+        </div>
+      </div>
+
+      <div class="gold-face gold-back">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span class="mono" style="font-size:11.5px;color:#F5D470;font-weight:700;">● tpf.birth_certificate.v0.2</span>
+          <span class="doto" style="font-size:9.5px;color:#F5D470;border:1px solid #C49226;padding:3px 9px;border-radius:999px;">GOLD VERIFIED JSON</span>
+        </div>
+        <pre class="json-pre mono" id="gold-cert-json" style="border-color:#3D3218;color:#F7E5AE;">{
+  "schema": "tpf.birth_certificate.v0.2",
+  "seal_tier": "gold_official",
+  "id": "TPF-SEAL-20261206-9F2A8C",
+  "status": "sealed",
+  "model_name": "canton_daily_64m",
+  "size": "64M_standard",
+  "datasets": 3,
+  "words": 17660,
+  "network": "offline_only",
+  "sha256": "8e4c19a0f72b...71f2b",
+  "sealed_at": "2026-12-06T01:55:00+08:00"
+}</pre>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:#C49226;">
+          <span>唯讀原檔 · 永久不可竄改</span>
+          <span style="font-weight:700;">↻ 點擊翻回金色正面</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
+    <button class="btn btn-gold" onclick="closeGoldCeremony();openChatModal()">立即本機試聊 →</button>
+    <button class="btn btn-secondary" style="border-color:#C49226;" onclick="toggleGoldFlip()">↻ 3D 翻轉看原檔 JSON</button>
+    <button class="btn btn-secondary" onclick="closeGoldCeremony();openExportModal()">匯出模型檔 (GGUF)</button>
+    <button class="btn btn-secondary" onclick="toggleTheme()">◐ 切換白金 / 黑金預覽</button>
+  </div>
+</div>
+
+<!-- ==================== MODAL: EXPORT GGUF ==================== -->
+<div class="modal-backdrop" id="modal-export" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <h2 style="font-size:20px;font-weight:800;">匯出模型檔（GGUF）</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:3px;">匯出為單一檔案，方便備份或在支援本機對話的工具中離線使用。</p>
+      </div>
+      <button class="btn btn-secondary" style="width:32px;height:32px;padding:0;border-radius:999px;" onclick="closeModals()">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;" id="gguf-options">
+      <div class="choice-card selected" onclick="selectGguf(this, 'q4')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div><strong style="color:var(--cobalt);">● 標準省空間（推薦）</strong> <span class="pill pill-blue mono" style="font-size:10px;padding:2px 7px;">Q4_K_M</span></div>
+          <strong>約 42 MB</strong>
+        </div>
+        <span style="font-size:12px;color:var(--muted);">體積最小、開啟與回應最快，日常對話品質幾乎無差異。</span>
+      </div>
+      <div class="choice-card" onclick="selectGguf(this, 'q5')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div><strong>○ 均衡清晰</strong> <span class="pill pill-neutral mono" style="font-size:10px;padding:2px 7px;">Q5_K_M</span></div>
+          <strong>約 51 MB</strong>
+        </div>
+        <span style="font-size:12px;color:var(--muted);">在檔案大小與文字細膩度之間取得平衡，適合長篇整理。</span>
+      </div>
+      <div class="choice-card" onclick="selectGguf(this, 'q8')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div><strong>○ 最高精準</strong> <span class="pill pill-neutral mono" style="font-size:10px;padding:2px 7px;">Q8_0</span></div>
+          <strong>約 68 MB</strong>
+        </div>
+        <span style="font-size:12px;color:var(--muted);">保留最完整模型細節，適合對用字精準度要求高的場景。</span>
+      </div>
+    </div>
+    <div style="background:var(--sub);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div style="font-size:11px;color:var(--muted);">儲存位置</div>
+        <div class="mono" style="font-size:12px;font-weight:600;" id="gguf-path">D:\TPF\exports\canton_daily_64m-q4.gguf</div>
+      </div>
+      <button class="btn btn-secondary" style="padding:6px 12px;font-size:11.5px;" onclick="showToast('已選取資料夾：D:\\TPF\\exports')">更改位置</button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button class="btn btn-secondary" onclick="closeModals()">取消</button>
+      <button class="btn btn-primary" onclick="closeModals();showToast('✓ 已匯出模型檔至 D:\\TPF\\exports\\')">立即匯出模型檔 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: LOCAL TEST CHAT ==================== -->
+<div class="modal-backdrop" id="modal-chat" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:650px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <canvas class="piko-sprite" data-piko="happy" width="34" height="34"></canvas>
+        <div>
+          <h2 style="font-size:18px;font-weight:800;">本機試聊 · <span class="mono" id="chat-model-name">canton_daily_64m</span></h2>
+          <div style="font-size:11.5px;color:var(--green);font-weight:700;">100% 離線運行 · 驗證回覆語氣與引用來源</div>
+        </div>
+      </div>
+      <button class="btn btn-secondary" style="width:32px;height:32px;padding:0;border-radius:999px;" onclick="closeModals()">✕</button>
+    </div>
+    <div id="test-chat-log" style="background:var(--sub);border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;max-height:340px;overflow-y:auto;">
+      <div style="align-self:flex-end;background:#121316;color:#fff;padding:10px 15px;border-radius:14px;font-size:13px;">下星期去東京出差四日，幫我整理一份輕便清單。</div>
+      <div style="background:var(--cobalt-soft);border:1px solid var(--cobalt-border);border-radius:12px;padding:10px 14px;font-size:12px;">
+        <strong style="color:var(--cobalt);">▾ 思考步驟（0.4 秒）</strong>
+        <div style="color:var(--muted);margin-top:4px;">先依商務出差四日整理必備證件與電子配件，再參考本機個人筆記補充交通卡與日夜溫差提醒。</div>
+      </div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7;">
+        幫你整理好四日東京出差輕便清單：<br/>
+        1. 必備證件：護照、名片、Suica／手機交通卡<br/>
+        2. 隨身裝備：手提電腦、日本兩腳轉插、行動電源<br/>
+        3. 衣物建議：兩套商務便服＋防風薄外套（早晚溫差較大）
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;">
+          <span class="pill pill-green" style="font-size:11px;">✓ 參考來源：demo_canton_daily（本機數據包）</span>
+          <span style="font-size:11px;color:var(--muted);">48 字/秒 · 顯卡 4.1 GB</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <input class="text-input" id="test-chat-input" placeholder="輸入測試問題，按 Enter 測試本機模型回覆..." onkeydown="if(event.key==='Enter')sendTestChat()" />
+      <button class="btn btn-primary" onclick="sendTestChat()">傳送 ↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DRAGGABLE 8-BIT PIXEL RPG PIKO AGENT (DUAL-LEVEL) ==================== -->
+<div id="piko-floating" style="display:none;">
+  <div class="rpg-wrap">
+    <div class="rpg-tab" id="piko-drag-handle" title="按住拖曳至畫面任何位置">
+      <span class="px-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="px-dot pulse" id="piko-tab-dot"></span>
+      <span>Piko Agent 小助手</span>
+      <span class="doto" style="font-size:13px;color:#7CA4FF;" id="piko-tab-timer">READY</span>
+    </div>
+
+    <div class="rpg-outer">
+      <div class="rpg-inner">
+        <!-- LEVEL 1: COLLAPSED RPG BAR -->
+        <div class="piko-collapsed" id="piko-level1">
+          <div class="piko-collapsed-row" onclick="togglePikoExpand(true)">
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span class="pixel-cn" style="font-size:13px;line-height:1.4;" id="piko-l1-title">全部模型都已就緒！拉住頂欄可以將我擺去畫面任何角落。</span>
+                <span class="doto" style="font-size:15px;color:#7CA4FF;display:none;" id="piko-l1-pct">68%</span>
+              </div>
+              <div class="px-progress-bar" id="piko-l1-bar" style="display:none;"></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px;">
+                <span style="color:#8E96A8;" id="piko-l1-sub">DRAG TO MOVE · 雙擊展開</span>
+                <span style="color:#7CA4FF;font-weight:700;">點擊展開對話 <span class="tri-blink">▼</span></span>
+              </div>
+            </div>
+            <div class="piko-portrait">
+              <span class="corner-px" id="piko-l1-corner"></span>
+              <canvas class="piko-sprite piko-bob" id="piko-l1-canvas" data-piko="idle" width="38" height="38"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- LEVEL 2: EXPANDED DRAGGABLE RPG CHAT WINDOW -->
+        <div class="piko-expanded" id="piko-level2">
+          <div class="piko-win-hdr">
+            <div style="display:flex;align-items:center;gap:9px;">
+              <div class="piko-portrait" style="width:36px;height:36px;">
+                <span class="corner-px"></span>
+                <canvas class="piko-sprite" id="piko-l2-canvas" data-piko="forge" width="28" height="28"></canvas>
+              </div>
+              <div>
+                <div style="font-size:13px;font-weight:700;">Piko Agent 小助手</div>
+                <div class="doto" style="font-size:10px;color:#8E96A8;">DRAG TOP TAB · LOCAL AI</div>
+              </div>
+            </div>
+            <button style="background:#0D0F14;border:1px solid #2B3140;border-radius:4px;padding:4px 10px;font-size:11px;font-weight:700;color:#E5E9F0;" onclick="togglePikoExpand(false)">收合 —</button>
+          </div>
+
+          <div class="piko-chat-body" id="piko-chat-body">
+            <!-- Claude-Style Live Task Card (with sleek vector collapse chevron!) -->
+            <div class="claude-task-card" id="piko-task-card" style="display:none;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong style="font-size:12.5px;" id="piko-task-title">正在準備 64M 推薦設定</strong>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="doto" style="font-size:14px;color:#7CA4FF;" id="piko-task-meta">0%  00:00</span>
+                  <button class="icon-chevron-btn" id="piko-task-chevron" onclick="toggleTaskSteps()" title="收合 / 展開步驟">
+                    <svg width="14" height="14" viewBox="0 0 20 20" fill="none"><path d="M5 12.5L10 7.5L15 12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="px-progress-bar" id="piko-l2-bar"></div>
+              <div id="piko-task-steps" style="display:flex;flex-direction:column;gap:5px;"></div>
+            </div>
+
+            <div style="background:#0D0F14;border:1px solid #262B38;border-radius:4px;padding:10px 12px;font-size:12px;line-height:1.6;" class="pixel-cn">
+              嗨 Alex！你可以拖住我頂部名牌將我擺去畫面任何位置。想試吓我幫你處理任務同即時顯示進度？點下面快捷指令即刻開始：
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button style="background:#162447;border:1px solid var(--cobalt);color:#9BB6FF;padding:5px 10px;border-radius:4px;font-size:11.5px;font-weight:700;" onclick="runPikoAutoPreset()">✦ 自動檢查顯卡＋填寫 64M 推薦設定</button>
+              <button style="background:#1B202C;border:1px solid #2E3546;color:#D8DEEB;padding:5px 10px;border-radius:4px;font-size:11.5px;" onclick="runPikoDatasetCheck()">檢查全部數據包安全狀態</button>
+            </div>
+          </div>
+
+          <!-- Clean Vector-Only Input Bar (ZERO emoji!) -->
+          <div class="piko-input-row">
+            <input id="piko-chat-input" placeholder="輸入指令或追問進度..." onkeydown="if(event.key==='Enter')sendPikoMsg()" />
+            <button class="icon-sq-btn stop" id="piko-stop-btn" onclick="stopPikoTask()" title="停止目前任務" style="display:none;">
+              <svg width="10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" rx="1.5" fill="currentColor"/></svg>
+            </button>
+            <button class="icon-sq-btn send" onclick="sendPikoMsg()" title="傳送">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 13V3M3.5 7.5L8 3L12.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 1. RENDER DOT-MATRIX LOGOS ====================
+const LOGO_GRIDS = {
+  T: [1,1,1,1,1, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,2],
+  P: [1,1,1,1,0, 1,0,0,0,1, 1,1,1,1,0, 1,0,0,0,0, 1,0,0,0,3],
+  'T-gold': [1,1,1,1,1, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,0, 0,0,1,0,4],
+};
+document.querySelectorAll('[data-logo]').forEach(el => {
+  const key = el.getAttribute('data-logo');
+  const grid = LOGO_GRIDS[key] || LOGO_GRIDS.T;
+  el.innerHTML = grid.map((v, idx) => {
+    const cls = v === 1 ? 'on' : v === 2 ? 'accent-blue' : v === 3 ? 'accent-red' : v === 4 ? 'accent-gold' : '';
+    const delay = el.classList.contains('loader-dots') ? `style="animation-delay:${(idx%7)*0.12}s"` : '';
+    return `<span class="${cls}" ${delay}></span>`;
+  }).join('');
+});
+
+// ==================== 2. 16x16 PIXEL-ART PIKO AGENT RENDERER (FOUNDRY COBALT EDITION) ====================
+function drawPiko(canvas, state = 'idle') {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const S = canvas.width / 16;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const px = (x, y, w, h, col) => {
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.floor(x*S), Math.floor(y*S), Math.ceil(w*S), Math.ceil(h*S));
+  };
+  const antCol = state === 'overheat' ? '#E63229' : state === 'monitor' ? '#22C55E' : state === 'seal' ? '#60A5FA' : '#1D5BFF';
+  // Antenna
+  px(7, 1, 2, 1, '#14161B');
+  px(6, 2, 4, 1, '#14161B');
+  px(7, 2, 2, 1, antCol);
+  px(7, 3, 2, 1, '#14161B');
+  // Body outline
+  px(4, 4, 8, 1, '#14161B');
+  px(3, 5, 10, 1, '#14161B');
+  px(2, 6, 12, 6, '#14161B');
+  px(3, 12, 10, 1, '#14161B');
+  // Golden yellow chassis
+  px(4, 5, 8, 7, '#FACC15');
+  px(3, 6, 10, 5, '#FACC15');
+  // Highlight + shading
+  px(4, 5, 7, 1, '#FEF08A');
+  px(3, 11, 10, 1, '#EAB308');
+  // Feet
+  px(4, 13, 3, 2, '#14161B');
+  px(9, 13, 3, 2, '#14161B');
+  // Cheeks
+  px(3, 9, 1, 1, '#FB7185');
+  px(12, 9, 1, 1, '#FB7185');
+
+  if (state === 'forge') {
+    // Cobalt Blue Forge Goggles!
+    px(3, 6, 10, 3, '#1D5BFF');
+    px(4, 7, 2, 1, '#93C5FD');
+    px(10, 7, 2, 1, '#93C5FD');
+    px(7, 9, 2, 1, '#14161B');
+  } else if (state === 'monitor') {
+    px(3, 6, 10, 2, '#1D5BFF');
+    px(5, 6, 2, 1, '#4ADE80');
+    px(9, 6, 2, 1, '#4ADE80');
+    px(7, 9, 2, 1, '#14161B');
+  } else if (state === 'happy' || state === 'seal') {
+    px(4, 7, 1, 1, '#14161B'); px(5, 6, 1, 1, '#14161B'); px(6, 7, 1, 1, '#14161B');
+    px(9, 7, 1, 1, '#14161B'); px(10, 6, 1, 1, '#14161B'); px(11, 7, 1, 1, '#14161B');
+    px(6, 9, 4, 1, '#14161B');
+  } else if (state === 'overheat') {
+    px(4, 7, 2, 2, '#DC2626'); px(10, 7, 2, 2, '#DC2626');
+    px(6, 10, 4, 1, '#14161B');
+    px(13, 4, 2, 3, '#38BDF8'); // sweat drop
+  } else {
+    // Idle crisp eyes
+    px(5, 7, 1, 2, '#14161B');
+    px(10, 7, 1, 2, '#14161B');
+    px(7, 9, 2, 1, '#14161B');
+  }
+}
+function refreshAllPikos() {
+  document.querySelectorAll('canvas[data-piko]').forEach(c => drawPiko(c, c.getAttribute('data-piko')));
+}
+refreshAllPikos();
+
+// ==================== 3. THEME & NAVIGATION + TWO-WAY APP LINKING ====================
+function openPointStoreApp() {
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.open_point_store) {
+    window.pywebview.api.open_point_store();
+    showToast('正在另開 Point Store 獨立視窗...');
+    return;
+  }
+  const t = document.documentElement.getAttribute('data-theme') || 'light';
+  try { localStorage.setItem('toppoint_theme', t); } catch (e) {}
+  window.location.href = './index.html?from=foundry';
+}
+function setTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  try { localStorage.setItem('toppoint_theme', t); } catch (e) {}
+  showToast(t === 'dark' ? '已切換：深色黑曜石（黑金 3D 儀式）' : '已切換：淺色陶瓷白（白金 3D 儀式）');
+}
+try {
+  const savedT = localStorage.getItem('toppoint_theme');
+  if (savedT === 'dark' || savedT === 'light') document.documentElement.setAttribute('data-theme', savedT);
+} catch (e) {}
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  setTheme(cur === 'dark' ? 'light' : 'dark');
+}
+
+function goScreen(name) {
+  document.querySelectorAll('.screen-layer').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.getElementById('piko-floating').style.display = name === 'app' ? 'block' : 'none';
+}
+
+document.querySelectorAll('[data-monolith]').forEach(el => {
+  const grid = LOGO_GRIDS.T;
+  el.innerHTML = grid.map(v => `<span class="${v===1?'':v===2?'blue':'off'}"></span>`).join('');
+});
+document.getElementById('loader-pixel-blocks').innerHTML = Array.from({length: 12}, () => '<span class="pixel-block"></span>').join('');
+
+function startLoginFlow() {
+  goScreen('loading');
+  const blocks = [...document.getElementById('loader-pixel-blocks').children];
+  const runner = document.getElementById('loader-piko-runner');
+  const pct = document.getElementById('loader-pct');
+  const st = document.getElementById('loader-status');
+  const msgs = [
+    '正在啟動 Piko Agent 小助手並檢查電腦硬體...',
+    '正在偵測 RTX 4060 顯卡與 12 GB 記憶體...',
+    '正在同步 Point Store 安全數據包目錄...',
+    '正在載入本機 3D 出世紙驗證模組...',
+    '本機環境就緒！',
+  ];
+  let step = 0;
+  blocks.forEach(b => { b.className = 'pixel-block'; });
+  runner.style.left = '0px';
+  pct.textContent = '0%';
+  const iv = setInterval(() => {
+    step++;
+    const p = Math.min(100, Math.round((step / 12) * 100));
+    blocks.forEach((b, idx) => {
+      b.className = 'pixel-block' + (idx < step - 1 ? ' on' : idx === step - 1 ? ' tip' : '');
+    });
+    const maxLeft = 390 - 46;
+    runner.style.left = Math.round(((step - 1) / 11) * maxLeft) + 'px';
+    pct.textContent = p + '%';
+    st.textContent = msgs[Math.min(msgs.length - 1, Math.floor((step / 12) * msgs.length))];
+    if (step >= 12) {
+      clearInterval(iv);
+      setTimeout(() => { goScreen('app'); openView('library'); }, 340);
+    }
+  }, 160);
+}
+
+function openView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  // Unified Sidebar Active Rule!
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.quick-tile').forEach(q => q.classList.remove('active'));
+  if (name === 'wizard') document.getElementById('tile-wizard').classList.add('active');
+  else if (name === 'refine') document.getElementById('tile-refine').classList.add('active');
+  else {
+    const nav = document.getElementById('nav-' + name);
+    if (nav) nav.classList.add('active');
+  }
+  if (name === 'wizard') renderWizard();
+  if (name === 'monitor' && !monitorTimer) startTrainingSim();
+  // Point Store buddy quick-pop tactile reaction on screen switch!
+  const pkEl = document.getElementById('piko-l1-canvas');
+  if (pkEl) { pkEl.classList.remove('buddy-react'); void pkEl.offsetWidth; pkEl.classList.add('buddy-react'); }
+}
+
+// ==================== 4. MODEL LIBRARY + LIVE 3D BIRTH CERT ====================
+const MODELS = [
+  {
+    idx: '01', name: 'canton_daily_64m', ver: 'v1.1',
+    meta: '標準 64M · 粵語為主 · 3 份數據包 · 微調 1 次',
+    sizeTag: '標準體積 · 42 MB', sealed: true,
+    id: 'tpfbc_20261205_9a4f1c82b01e',
+    spec: { size: '標準版 64M · 從零訓練', lang: '粵語為主（支援英文指令）', data: '3 份已檢查數據包（17,660 字）', mode: '先思考再回答 · 僅可閱讀資料夾', rev: 'v1.1（已完成 1 次強化微調）' },
+    sha: '8e4c19a0f72b...71f2b',
+  },
+  {
+    idx: '02', name: 'hk_qa_helper_26m', ver: 'v1.0',
+    meta: '輕巧 26M · 繁體中文 · 2 份數據包 · 從零訓練',
+    sizeTag: '均衡體積 · 21 MB', sealed: true,
+    id: 'tpfbc_20261204_4c21e09a8b22',
+    spec: { size: '輕巧版 26M · 從零訓練', lang: '繁體中文（支援英文）', data: '2 份已檢查數據包（8,010 字）', mode: '直接回答 · 完全離線', rev: 'v1.0（首次封簽）' },
+    sha: '4c21e09a8b22...90f1a',
+  },
+  {
+    idx: '03', name: 'math_step_64m', ver: 'v1.0',
+    meta: '標準 64M · 雙語思考 · 步驟推理 · 4 份數據包',
+    sizeTag: '高精體積 · 68 MB', sealed: true,
+    id: 'tpfbc_20261202_71a9c40210e7',
+    spec: { size: '標準版 64M · 從零訓練', lang: '繁體中文 / English 雙語', data: '4 份已檢查數據包（21,340 字）', mode: '先思考再回答 · 計算機工具', rev: 'v1.0（首次封簽）' },
+    sha: '71a9c40210e7...33c8d',
+  },
+  {
+    idx: '04', name: 'local_notes_26m', ver: 'v0.9',
+    meta: '輕巧 26M · 離線筆記 · 僅限閱讀資料夾',
+    sizeTag: '草稿檢查中', sealed: false,
+    id: 'draft_pending_seal',
+    spec: { size: '輕巧版 26M · 從零訓練', lang: '繁體中文', data: '1 份已檢查數據包（4,820 字）', mode: '直接回答 · 僅可閱讀資料夾', rev: '草稿 · 尚未封簽' },
+    sha: 'pending_seal',
+  },
+];
+let selectedModelIdx = 0;
+
+function renderModelLibrary() {
+  const list = document.getElementById('model-list');
+  const cnt = String(MODELS.length).padStart(2, '0');
+  document.getElementById('sidebar-model-count').textContent = cnt;
+  document.getElementById('lib-count-label').textContent = `${cnt} MODELS`;
+
+  list.innerHTML = MODELS.map((m, i) => `
+    <div class="model-row ${i === selectedModelIdx ? 'selected' : ''}" onclick="selectModel(${i})">
+      <div style="display:flex;align-items:center;gap:14px;">
+        <span class="doto model-num">${m.idx}</span>
+        <div>
+          <div><strong class="mono" style="font-size:15px;">${m.name}</strong> <span class="mono" style="font-size:12px;color:var(--muted);">${m.ver}</span></div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">${m.meta}</div>
+        </div>
+      </div>
+      <div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+        <span style="font-size:12px;font-weight:700;">${m.sizeTag}</span>
+        <span class="pill ${m.sealed ? 'pill-green' : 'pill-amber'}" style="font-size:10.5px;padding:2px 9px;">${m.sealed ? '● 已封簽' : '草稿'}</span>
+      </div>
+    </div>
+  `).join('');
+
+  const cur = MODELS[selectedModelIdx];
+  document.getElementById('cert-index').textContent = cur.idx;
+  document.getElementById('cert-name').textContent = cur.name;
+  document.getElementById('cert-id').textContent = cur.id;
+  document.getElementById('cert-seal-pill').textContent = cur.sealed ? '已封簽 · 不可改動' : '草稿 · 尚未封簽';
+  document.getElementById('cert-seal-pill').className = `pill ${cur.sealed ? 'pill-blue' : 'pill-amber'}`;
+  document.getElementById('cert-specs').innerHTML = `
+    <div class="cert-spec-row"><span>模型大小</span><span>${cur.spec.size}</span></div>
+    <div class="cert-spec-row"><span>主要語言</span><span>${cur.spec.lang}</span></div>
+    <div class="cert-spec-row"><span>數據包來源</span><span>${cur.spec.data}</span></div>
+    <div class="cert-spec-row"><span>思考與權限</span><span>${cur.spec.mode}</span></div>
+    <div class="cert-spec-row"><span>微調紀錄</span><span>${cur.spec.rev}</span></div>
+  `;
+  document.getElementById('cert-json').textContent = JSON.stringify({
+    schema: 'tpf.birth_certificate.v0.2',
+    id: cur.id,
+    status: cur.sealed ? 'sealed' : 'draft',
+    model_name: cur.name,
+    version: cur.ver,
+    network: 'offline_only',
+    sha256: cur.sha,
+    sealed_at: '2026-12-06T01:45:00+08:00'
+  }, null, 2);
+}
+
+function selectModel(i) {
+  selectedModelIdx = i;
+  document.getElementById('lib-cert-card').classList.remove('flipped');
+  renderModelLibrary();
+}
+function toggleLibCertFlip() {
+  document.getElementById('lib-cert-card').classList.toggle('flipped');
+}
+function copyCertJson() {
+  navigator.clipboard?.writeText(document.getElementById('cert-json').textContent);
+  showToast('✓ 已複製唯讀出世紙 JSON');
+}
+
+// Smooth interactive 3D cursor tilt on Model Library Birth Certificate!
+const libScene = document.getElementById('lib-cert-scene');
+const libCard = document.getElementById('lib-cert-card');
+libScene.addEventListener('mousemove', e => {
+  if (libCard.classList.contains('flipped')) return;
+  const r = libScene.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5;
+  const y = (e.clientY - r.top) / r.height - 0.5;
+  libCard.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 12}deg)`;
+});
+libScene.addEventListener('mouseleave', () => {
+  libCard.style.transform = '';
+});
+renderModelLibrary();
+
+// ==================== 5. INTERACTIVE 7-STEP WIZARD ====================
+const WIZ = {
+  step: 1,
+  size: '64M',
+  origin: '從零開始訓練',
+  lang: '粵語為主（支援繁體中文與英文）',
+  datasets: ['demo_canton_daily', 'demo_hk_places', 'demo_eval_core'],
+  persona: '沉穩專業',
+  formality: 55,
+  length: 60,
+  humor: 25,
+  reasoning: '先思考再回答',
+  tools: { calc: true, folder: true, todo: false, web: false },
+  modelName: 'my_canton_assistant_64m',
+};
+const STEP_META = [
+  ['01 模型大小', '第 1 步 · 選擇模型大小', '模型越大能學到越多知識，但需要較多顯卡空間與訓練時間。'],
+  ['02 語言', '第 2 步 · 選擇語言', '決定模型最擅長的主要對話語言與兼顧語言。'],
+  ['03 數據包', '第 3 步 · 選擇數據包', '從 Point Store 挑選已通過安全檢查的數據包，每份都會自動寫入來源與安全指紋。'],
+  ['04 性格語氣', '第 4 步 · 選擇性格與語氣', '先選一個基準，再拉動下方滑桿即時預覽對話語氣變化。'],
+  ['05 思考方式', '第 5 步 · 選擇思考方式', '設定模型回答前是否先整理思考步驟，以及遇到不確定問題時的處理方式。'],
+  ['06 可用工具', '第 6 步 · 選擇可用工具與權限', '只有你親手開啟的工具模型才能使用，預設完全離線。'],
+  ['07 確認開始', '第 7 步 · 確認設定並開始訓練', '最後確認 6 項設定與顯卡狀態，按下開始後即鎖定配置並建立 3D 出世紙草稿。'],
+];
+const ALL_DATASETS = [
+  { id: 'demo_canton_daily', desc: '粵語日常對話', words: 4820 },
+  { id: 'demo_hk_places', desc: '香港生活與地點常識', words: 3190 },
+  { id: 'demo_eval_core', desc: '粵語問答評測範例', words: 1240 },
+  { id: 'team_math_sft', desc: '雙語步驟解題練習', words: 8410 },
+];
+
+function getPersonaPreview() {
+  if (WIZ.humor > 65) return '去行山記得帶夠水呀，唔係行到半路變人乾！再帶件防風外套同充電寶，出發前話聲屋企人知就萬無一失啦～';
+  if (WIZ.formality > 70) return '敬啟者，建議您明日行山準備下列物品：1. 充足飲用水（至少 1 公升）；2. 防曬用品及輕便外套；3. 出發前查閱天文台預報並通知親友。';
+  if (WIZ.length < 35) return '必帶三樣：1 公升水、防曬薄外套、出發前告知家人路線。';
+  return '建議準備以下三樣基本裝備：\n1. 足夠飲用水（至少 1 公升）\n2. 防曬用品與輕便外套\n3. 出發前查看天氣並告知家人行程';
+}
+
+function renderWizard() {
+  const [_, title, sub] = STEP_META[WIZ.step - 1];
+  document.getElementById('wiz-title').textContent = title;
+  document.getElementById('wiz-sub').textContent = sub;
+  document.getElementById('wiz-step-badge').textContent = `STEP ${WIZ.step} / 7`;
+
+  document.getElementById('wiz-step-bar').innerHTML = STEP_META.map((m, idx) => {
+    const s = idx + 1;
+    const cls = s === WIZ.step ? 'active' : s < WIZ.step ? 'done' : '';
+    return `<button class="step-pill ${cls}" onclick="WIZ.step=${s};renderWizard()">${m[0]}${s < WIZ.step ? ' ✓' : ''}</button>`;
+  }).join('');
+
+  const totalWords = ALL_DATASETS.filter(d => WIZ.datasets.includes(d.id)).reduce((a, b) => a + b.words, 0);
+  const body = document.getElementById('wiz-body');
+  let leftHtml = '', rightHtml = '';
+
+  if (WIZ.step === 1) {
+    leftHtml = `
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="option-grid-3">
+          <div class="choice-card ${WIZ.size==='26M'?'selected':''}" onclick="WIZ.size='26M';renderWizard()">
+            <div class="doto" style="font-size:26px;color:${WIZ.size==='26M'?'var(--cobalt)':'var(--muted)'};">26M</div>
+            <strong>輕巧版</strong>
+            <span style="font-size:12px;color:var(--muted);">訓練最快，適合簡單問答與單一用途。</span>
+            <span style="font-size:11.5px;color:var(--green);font-weight:700;">約需 2.4 GB 顯卡 · 支援 ✓</span>
+          </div>
+          <div class="choice-card ${WIZ.size==='64M'?'selected':''}" onclick="WIZ.size='64M';renderWizard()">
+            <div class="doto" style="font-size:26px;color:${WIZ.size==='64M'?'var(--cobalt)':'var(--muted)'};">64M</div>
+            <strong>標準版（推薦）</strong>
+            <span style="font-size:12px;color:var(--muted);">速度與能力最平衡，適合日常對話與專屬助手。</span>
+            <span style="font-size:11.5px;color:var(--green);font-weight:700;">約需 4.2 GB 顯卡 · 支援 ✓</span>
+          </div>
+          <div class="choice-card disabled">
+            <div class="doto" style="font-size:26px;color:var(--muted-2);">0.5B-2B</div>
+            <strong>進階版</strong>
+            <span style="font-size:12px;color:var(--muted);">知識面最廣，將於後續版本開放。</span>
+            <span style="font-size:11.5px;color:var(--muted-2);">需要 16 GB+ 顯卡 · 即將推出</span>
+          </div>
+        </div>
+        <div style="font-size:13.5px;font-weight:800;">訓練起點</div>
+        <div class="option-grid-2">
+          <div class="choice-card ${WIZ.origin==='從零開始訓練'?'selected':''}" onclick="WIZ.origin='從零開始訓練';renderWizard()">
+            <strong style="color:${WIZ.origin==='從零開始訓練'?'var(--cobalt)':'var(--ink)'};">${WIZ.origin==='從零開始訓練'?'●':'○'} 從零開始訓練（推薦）</strong>
+            <span style="font-size:12px;color:var(--muted);">由一張完全乾淨的白紙開始，100% 只學你選的數據包。</span>
+          </div>
+          <div class="choice-card ${WIZ.origin==='使用已驗證基礎起點'?'selected':''}" onclick="WIZ.origin='使用已驗證基礎起點';renderWizard()">
+            <strong style="color:${WIZ.origin==='使用已驗證基礎起點'?'var(--cobalt)':'var(--ink)'};">${WIZ.origin==='使用已驗證基礎起點'?'●':'○'} 使用已驗證基礎起點</strong>
+            <span style="font-size:12px;color:var(--muted);">由經過審核的乾淨基礎出發，可縮短訓練時間。</span>
+          </div>
+        </div>
+      </div>`;
+    rightHtml = `
+      <div class="summary-box">
+        <strong style="font-size:15px;">目前設定摘要（將寫入出世紙）</strong>
+        <div class="cert-spec-box">
+          <div class="cert-spec-row"><span>模型大小</span><span>${WIZ.size==='64M'?'標準版 (64M)':'輕巧版 (26M)'}</span></div>
+          <div class="cert-spec-row"><span>訓練起點</span><span>${WIZ.origin}</span></div>
+          <div class="cert-spec-row"><span>顯卡狀態</span><span style="color:var(--green);">RTX 4060 · 12 GB (充裕 ✓)</span></div>
+          <div class="cert-spec-row"><span>預估時間</span><span>${WIZ.size==='64M'?'約 25–35 分鐘':'約 10–15 分鐘'}</span></div>
+        </div>
+        <button class="btn btn-primary" onclick="WIZ.step=2;renderWizard()">下一步：選擇語言 →</button>
+      </div>`;
+  } else if (WIZ.step === 2) {
+    const langs = ['粵語為主（支援繁體中文與英文）', '繁體中文為主（支援英文）', '简体中文为主（支持英文）', 'English Primary'];
+    leftHtml = `<div class="option-grid-2">${langs.map(l => `
+      <div class="choice-card ${WIZ.lang===l?'selected':''}" onclick="WIZ.lang='${l}';renderWizard()">
+        <strong>${WIZ.lang===l?'●':'○'} ${l}</strong>
+        <span style="font-size:12px;color:var(--muted);">模型將優先依此語言習慣學習用字與語氣。</span>
+      </div>`).join('')}</div>`;
+    rightHtml = `
+      <div class="summary-box">
+        <strong>語言設定摘要</strong>
+        <div class="cert-spec-box"><div class="cert-spec-row"><span>主要語言</span><span>${WIZ.lang}</span></div></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary" onclick="WIZ.step=1;renderWizard()">← 上一步</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="WIZ.step=3;renderWizard()">下一步：選擇數據包 →</button>
+        </div>
+      </div>`;
+  } else if (WIZ.step === 3) {
+    leftHtml = `<div style="display:flex;flex-direction:column;gap:12px;">${ALL_DATASETS.map(d => {
+      const sel = WIZ.datasets.includes(d.id);
+      return `<div class="choice-card ${sel?'selected':''}" onclick="toggleDataset('${d.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong class="mono">${d.id} · v1.0</strong>
+          <span class="pill ${sel?'pill-blue':'pill-neutral'}">${sel?'✓ 已選取':'點選加入'}</span>
+        </div>
+        <span style="font-size:12px;color:var(--muted);">${d.desc} · ${d.words.toLocaleString()} 字 · 已通過安全檢查 ✓</span>
+      </div>`;
+    }).join('')}</div>`;
+    rightHtml = `
+      <div class="summary-box">
+        <strong>已選數據包（${WIZ.datasets.length} 份）</strong>
+        <div class="cert-spec-box">
+          <div class="cert-spec-row"><span>總字數</span><span>${totalWords.toLocaleString()} 字（全部已通過檢查）</span></div>
+          <div class="cert-spec-row"><span>來源路徑</span><span class="mono">D:\\PTS\\points</span></div>
+          <div class="cert-spec-row"><span>出世紙紀錄</span><span>自動寫入安全指紋</span></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary" onclick="WIZ.step=2;renderWizard()">← 上一步</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="WIZ.step=4;renderWizard()">下一步：性格與語氣 →</button>
+        </div>
+      </div>`;
+  } else if (WIZ.step === 4) {
+    const presets = [['沉穩專業', '有禮、清晰、條理分明'], ['簡潔直白', '開門見山講重點'], ['創意夥伴', '語氣活潑、愛給點子'], ['自訂風格', '完全依下方滑桿自由微調']];
+    leftHtml = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="option-grid-2">${presets.map(([p, d]) => `
+          <div class="choice-card ${WIZ.persona===p?'selected':''}" onclick="WIZ.persona='${p}';renderWizard()">
+            <strong>${WIZ.persona===p?'●':'○'} ${p}</strong>
+            <span style="font-size:12px;color:var(--muted);">${d}</span>
+          </div>`).join('')}</div>
+        <div class="panel-card" style="gap:12px;">
+          <div class="slider-row"><strong>正式程度</strong><input type="range" value="${WIZ.formality}" oninput="WIZ.formality=+this.value;document.getElementById('live-tone').innerText=getPersonaPreview()" /><span style="color:var(--muted);font-size:11.5px;text-align:right;">輕鬆 ↔ 正式</span></div>
+          <div class="slider-row"><strong>回覆長度</strong><input type="range" value="${WIZ.length}" oninput="WIZ.length=+this.value;document.getElementById('live-tone').innerText=getPersonaPreview()" /><span style="color:var(--muted);font-size:11.5px;text-align:right;">精簡 ↔ 詳細</span></div>
+          <div class="slider-row"><strong>幽默感</strong><input type="range" value="${WIZ.humor}" oninput="WIZ.humor=+this.value;document.getElementById('live-tone').innerText=getPersonaPreview()" /><span style="color:var(--muted);font-size:11.5px;text-align:right;">嚴謹 ↔ 幽默</span></div>
+        </div>
+      </div>`;
+    rightHtml = `
+      <div class="summary-box">
+        <strong>即時對話語氣預覽</strong>
+        <div style="background:var(--sub);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;">
+          <div style="align-self:flex-end;background:#121316;color:#fff;padding:8px 13px;border-radius:12px;font-size:12px;">明天去行山，需要準備什麼？</div>
+          <div id="live-tone" style="background:var(--cobalt-soft);border-radius:12px;padding:12px;font-size:12.5px;line-height:1.65;white-space:pre-line;">${getPersonaPreview()}</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary" onclick="WIZ.step=3;renderWizard()">← 上一步</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="WIZ.step=5;renderWizard()">下一步：思考方式 →</button>
+        </div>
+      </div>`;
+  } else if (WIZ.step === 5) {
+    leftHtml = `
+      <div class="option-grid-2">
+        <div class="choice-card ${WIZ.reasoning==='先思考再回答'?'selected':''}" onclick="WIZ.reasoning='先思考再回答';renderWizard()">
+          <strong>${WIZ.reasoning==='先思考再回答'?'●':'○'} 先思考再回答（推薦）</strong>
+          <span style="font-size:12px;color:var(--muted);">回覆前先列出簡短思考步驟，並清楚標註資料來源，回答更可靠。</span>
+        </div>
+        <div class="choice-card ${WIZ.reasoning==='直接快速回答'?'selected':''}" onclick="WIZ.reasoning='直接快速回答';renderWizard()">
+          <strong>${WIZ.reasoning==='直接快速回答'?'●':'○'} 直接快速回答</strong>
+          <span style="font-size:12px;color:var(--muted);">省略中間思考過程，回應速度最快，適合日常快問快答。</span>
+        </div>
+      </div>`;
+    rightHtml = `
+      <div class="summary-box">
+        <strong>思考方式摘要</strong>
+        <div class="cert-spec-box">
+          <div class="cert-spec-row"><span>回答模式</span><span>${WIZ.reasoning}</span></div>
+          <div class="cert-spec-row"><span>不確定時</span><span>直接承認，絕不胡謅</span></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary" onclick="WIZ.step=4;renderWizard()">← 上一步</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="WIZ.step=6;renderWizard()">下一步：可用工具 →</button>
+        </div>
+      </div>`;
+  } else if (WIZ.step === 6) {
+    const tools = [
+      ['calc', '計算機', '遇到數學計算直接呼叫本機計算機，結果更精準。', '第 0 級 · 純本機'],
+      ['folder', '讀取指定資料夾', '幫你搜尋並整理你授權資料夾內的筆記文件。', '第 1 級 · 僅限閱讀'],
+      ['todo', '待辦與記事', '協助記錄提醒事項，寫入前會先經你確認。', '第 2 級 · 每次詢問'],
+      ['web', '連網搜尋（預設關閉）', '需要即時資訊時才上網查詢，預設完全鎖定離線。', '第 3 級 · 預設鎖定'],
+    ];
+    leftHtml = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="option-grid-2">${tools.map(([k, t, d, lv]) => `
+          <div class="choice-card ${WIZ.tools[k]?'selected':''}" onclick="WIZ.tools.${k}=!WIZ.tools.${k};renderWizard()">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${t}</strong>
+              <span class="toggle-switch ${WIZ.tools[k]?'on':''}"></span>
+            </div>
+            <span style="font-size:12px;color:var(--muted);">${d}</span>
+            <span class="pill ${WIZ.tools[k]?'pill-blue':'pill-neutral'}" style="align-self:flex-start;font-size:10.5px;">${lv}</span>
+          </div>`).join('')}</div>
+        <div class="pill pill-green" style="padding:10px 14px;border-radius:12px;">● 安全承諾：模型每次呼叫工具前都會先詢問你，未經同意絕不會擅自操作或連網。</div>
+      </div>`;
+    rightHtml = `
+      <div class="summary-box">
+        <strong>已開啟的工具（${Object.values(WIZ.tools).filter(Boolean).length} 項）</strong>
+        <div class="cert-spec-box">
+          <div class="cert-spec-row"><span>連網權限</span><span>${WIZ.tools.web?'詢問後允許':'已鎖定（完全離線）'}</span></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary" onclick="WIZ.step=5;renderWizard()">← 上一步</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="WIZ.step=7;renderWizard()">下一步：確認開始 →</button>
+        </div>
+      </div>`;
+  } else {
+    leftHtml = `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="panel-card">
+          <strong style="font-size:15px;">你的模型設定總覽</strong>
+          <div class="cert-spec-box">
+            <div class="cert-spec-row"><span>01 模型大小與起點</span><span>${WIZ.size} · ${WIZ.origin}</span></div>
+            <div class="cert-spec-row"><span>02 主要語言</span><span>${WIZ.lang}</span></div>
+            <div class="cert-spec-row"><span>03 數據包</span><span>${WIZ.datasets.length} 份已檢查數據包（共 ${totalWords.toLocaleString()} 字）</span></div>
+            <div class="cert-spec-row"><span>04 性格與語氣</span><span>${WIZ.persona}</span></div>
+            <div class="cert-spec-row"><span>05 思考方式</span><span>${WIZ.reasoning}</span></div>
+            <div class="cert-spec-row"><span>06 網路與工具</span><span>${WIZ.tools.web?'授權後連網':'完全離線'}</span></div>
+          </div>
+        </div>
+        <div class="pill pill-green" style="padding:14px 16px;border-radius:14px;justify-content:space-between;">
+          <span>● 本機硬體檢查通過，可安全開始訓練（RTX 4060 · 12 GB · 目前溫度 64°C）</span>
+          <span class="mono">READY ✓</span>
+        </div>
+      </div>`;
+    rightHtml = `
+      <div class="summary-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>3D 出世紙預覽（確認後鎖定）</strong>
+          <span class="pill pill-amber" style="font-size:10.5px;">草稿 · 尚未封簽</span>
+        </div>
+        <div style="perspective:800px;padding:8px 4px;">
+          <div style="transform:rotateY(-8deg) rotateX(5deg);background:var(--surface);border:2px solid var(--cobalt);border-radius:16px;padding:16px;box-shadow:0 14px 30px rgba(29,91,255,0.16);display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;"><strong>TOPPOINT 出世紙</strong><span class="pill pill-amber" style="font-size:10px;">草稿</span></div>
+            <div class="mono" style="font-size:16px;font-weight:700;">${WIZ.modelName}</div>
+            <div style="font-size:11.5px;color:var(--muted);">模型大小：${WIZ.size} ｜ 數據包：${WIZ.datasets.length} 份 ｜ 安全指紋於封簽時自動寫入</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-secondary" onclick="WIZ.step=6;renderWizard()">← 上一步</button>
+          <button class="btn btn-primary" style="flex:1;" onclick="launchTrainingFromWizard()">鎖定設定並開始訓練 →</button>
+        </div>
+      </div>`;
+  }
+  body.innerHTML = leftHtml + rightHtml;
+}
+
+function toggleDataset(id) {
+  if (WIZ.datasets.includes(id)) {
+    if (WIZ.datasets.length > 1) WIZ.datasets = WIZ.datasets.filter(x => x !== id);
+  } else WIZ.datasets.push(id);
+  renderWizard();
+}
+function launchTrainingFromWizard() {
+  openView('monitor');
+  restartTrainingSim(WIZ.modelName);
+}
+
+// ==================== 6. LIVE TRAINING MONITOR + GOLD CEREMONY TRIGGER ====================
+let monitorTimer = null;
+let monPct = 0;
+let overheatSim = false;
+let currentTrainingModel = 'canton_daily_64m';
+
+function restartTrainingSim(modelName = 'canton_daily_64m') {
+  currentTrainingModel = modelName;
+  overheatSim = false;
+  monPct = 12;
+  document.getElementById('mon-model-name').textContent = modelName;
+  document.getElementById('btn-apply-seal').style.display = 'none';
+  document.getElementById('btn-overheat').textContent = '模擬高溫保護測試';
+  updateMonitorUI();
+  if (monitorTimer) clearInterval(monitorTimer);
+  monitorTimer = setInterval(() => {
+    if (overheatSim) return;
+    monPct = Math.min(100, monPct + 8);
+    updateMonitorUI();
+    if (monPct >= 100) {
+      clearInterval(monitorTimer);
+      monitorTimer = null;
+      document.getElementById('btn-apply-seal').style.display = 'inline-flex';
+      setPikoState('seal', '訓練 100% 完成！立即按上方金色掣申請 3D 封裝證書！');
+    }
+  }, 550);
+}
+function startTrainingSim() { restartTrainingSim(currentTrainingModel); }
+function completeAndSealNow() {
+  if (monitorTimer) { clearInterval(monitorTimer); monitorTimer = null; }
+  monPct = 100;
+  overheatSim = false;
+  updateMonitorUI();
+  document.getElementById('btn-apply-seal').style.display = 'inline-flex';
+  openGoldCeremony();
+}
+function toggleOverheatSim() {
+  overheatSim = !overheatSim;
+  document.getElementById('btn-overheat').textContent = overheatSim ? '恢復正常溫度 (64°C)' : '模擬高溫保護測試';
+  updateMonitorUI();
+  if (overheatSim) {
+    setPikoState('overheat', '顯卡溫度偏高（86°C），已自動安全暫停保護進度！');
+    showToast('⚠ 顯卡溫度 86°C · 已自動暫停保護進度');
+  } else {
+    setPikoState('monitor', '溫度已回落至 64°C，訓練自動接續運行！');
+  }
+}
+function updateMonitorUI() {
+  const temp = overheatSim ? 86 : 64 + Math.floor((monPct / 100) * 4);
+  document.getElementById('mon-pct').textContent = monPct + '%';
+  document.getElementById('mon-bar').style.width = monPct + '%';
+  document.getElementById('mon-temp').textContent = temp + '°C';
+  document.getElementById('mon-temp').style.color = overheatSim ? 'var(--pts-red)' : 'var(--green)';
+  document.getElementById('sidebar-gpu-val').textContent = temp + '°C';
+  document.getElementById('sidebar-gpu-temp').classList.toggle('hot', overheatSim);
+  document.getElementById('mon-eta').textContent = monPct >= 100 ? '00:00' : `00:0${Math.max(1, Math.ceil((100 - monPct) / 14))}`;
+
+  const pill = document.getElementById('mon-status-pill');
+  if (overheatSim) {
+    pill.textContent = '● 顯卡高溫暫停保護中 (86°C)';
+    pill.className = 'pill pill-amber';
+  } else if (monPct >= 100) {
+    pill.textContent = '● 訓練完成 · 可申請封裝證書 ✓';
+    pill.className = 'pill pill-green';
+  } else {
+    pill.textContent = '● 正在本機訓練中';
+    pill.className = 'pill pill-blue';
+  }
+
+  const checks = [
+    [monPct >= 20, '數據包格式與安全指紋檢查全部通過'],
+    [monPct >= 55, '核心語氣與本機離線權限已寫入'],
+    [monPct >= 85, '自動對話準確度抽檢通過'],
+    [monPct >= 100, '模型就緒 · 等待你親手申請 3D 封裝證書'],
+  ];
+  document.getElementById('mon-checklist').innerHTML = checks.map(([done, txt]) => `
+    <div style="display:flex;align-items:center;gap:8px;color:${done?'var(--ink)':'var(--muted-2)'};">
+      <span style="color:${done?'var(--green)':'var(--muted-2)'};font-weight:700;">${done?'✓':'○'}</span>
+      <span>${txt}</span>
+    </div>
+  `).join('');
+}
+
+// ==================== 7. GOLD 3D SEALING CEREMONY (SCHEME 1) ====================
+function openGoldCeremony() {
+  const ov = document.getElementById('ceremony-overlay');
+  const stage = document.getElementById('ceremony-stage');
+  const rotor = document.getElementById('gold-rotor');
+  rotor.classList.remove('flipped');
+  document.getElementById('ceremony-model-label').textContent = currentTrainingModel;
+  document.getElementById('gold-cert-name').textContent = currentTrainingModel;
+  const gj = document.getElementById('gold-cert-json');
+  if (gj) {
+    gj.textContent = JSON.stringify({
+      schema: 'tpf.birth_certificate.v0.2',
+      seal_tier: 'gold_official',
+      id: 'TPF-SEAL-20261206-9F2A8C',
+      status: 'sealed',
+      model_name: currentTrainingModel,
+      size: WIZ.size + '_standard',
+      datasets: WIZ.datasets.length,
+      network: 'offline_only',
+      sha256: '8e4c19a0f72b...71f2b',
+      sealed_at: '2026-12-06T01:55:00+08:00'
+    }, null, 2);
+  }
+  ov.classList.add('active');
+  stage.classList.remove('ceremony-playing');
+  void stage.offsetWidth; // trigger crisp replay!
+  stage.classList.add('ceremony-playing');
+  setPikoState('seal', '恭喜！專屬封裝證書已正式壓上金章！');
+
+  // If this was a newly trained model from wizard, add it cleanly to Library!
+  if (!MODELS.some(m => m.name === currentTrainingModel)) {
+    MODELS.unshift({
+      idx: '0' + (MODELS.length + 1), name: currentTrainingModel, ver: 'v1.0',
+      meta: `${WIZ.size} · ${WIZ.datasets.length} 份數據包 · 剛剛完成封簽`,
+      sizeTag: '標準體積 · 42 MB', sealed: true,
+      id: 'TPF-SEAL-20261206-9F2A8C',
+      spec: { size: `${WIZ.size} · ${WIZ.origin}`, lang: WIZ.lang, data: `${WIZ.datasets.length} 份已檢查數據包`, mode: WIZ.reasoning, rev: 'v1.0（剛剛完成金章封簽）' },
+      sha: '9f2a8c10e7...71f2b',
+    });
+    MODELS.forEach((m, i) => m.idx = String(i + 1).padStart(2, '0'));
+    selectedModelIdx = 0;
+    renderModelLibrary();
+  }
+}
+function closeGoldCeremony() {
+  document.getElementById('ceremony-overlay').classList.remove('active');
+  openView('library');
+}
+function toggleGoldFlip() {
+  document.getElementById('gold-rotor').classList.toggle('flipped');
+}
+
+// ==================== 8. MODALS (GGUF + TEST CHAT) ====================
+function openExportModal() {
+  document.getElementById('modal-export').classList.add('active');
+}
+function selectGguf(el, q) {
+  document.querySelectorAll('#gguf-options .choice-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('gguf-path').textContent = `D:\\TPF\\exports\\${MODELS[selectedModelIdx].name}-${q}.gguf`;
+}
+function openChatModal() {
+  document.getElementById('chat-model-name').textContent = MODELS[selectedModelIdx].name;
+  document.getElementById('modal-chat').classList.add('active');
+}
+function closeModals() {
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('active'));
+}
+function sendTestChat() {
+  const inp = document.getElementById('test-chat-input');
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = '';
+  const log = document.getElementById('test-chat-log');
+  log.insertAdjacentHTML('beforeend', `<div style="align-self:flex-end;background:#121316;color:#fff;padding:10px 15px;border-radius:14px;font-size:13px;">${q}</div>`);
+  setTimeout(() => {
+    log.insertAdjacentHTML('beforeend', `
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;font-size:13px;line-height:1.7;">
+        已在本機離線分析你的問題「${q}」：根據已封簽數據包內容，建議先確認核心目標再分三步執行，確保清晰準確。
+        <div style="margin-top:8px;"><span class="pill pill-green" style="font-size:11px;">✓ 本機離線回覆 · 51 字/秒</span></div>
+      </div>`);
+    log.scrollTop = log.scrollHeight;
+  }, 420);
+}
+
+// ==================== 9. TRULY DRAGGABLE 8-BIT PIXEL RPG PIKO AGENT + DUAL-LEVEL CLAUDE PROGRESS ====================
+const pikoFloat = document.getElementById('piko-floating');
+const pikoHandle = document.getElementById('piko-drag-handle');
+let dragging = false, dragOffX = 0, dragOffY = 0;
+
+pikoHandle.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  dragging = true;
+  document.body.style.userSelect = 'none';
+  pikoHandle.setPointerCapture(e.pointerId);
+  const rect = pikoFloat.getBoundingClientRect();
+  pikoFloat.style.left = rect.left + 'px';
+  pikoFloat.style.top = rect.top + 'px';
+  pikoFloat.style.right = 'auto';
+  pikoFloat.style.bottom = 'auto';
+  dragOffX = e.clientX - rect.left;
+  dragOffY = e.clientY - rect.top;
+});
+pikoHandle.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  const rect = pikoFloat.getBoundingClientRect();
+  const nx = Math.max(12, Math.min(window.innerWidth - rect.width - 12, e.clientX - dragOffX));
+  const ny = Math.max(12, Math.min(window.innerHeight - rect.height - 12, e.clientY - dragOffY));
+  pikoFloat.style.left = nx + 'px';
+  pikoFloat.style.top = ny + 'px';
+});
+pikoHandle.addEventListener('pointerup', e => {
+  dragging = false;
+  document.body.style.userSelect = '';
+  pikoHandle.releasePointerCapture(e.pointerId);
+});
+
+function togglePikoExpand(open) {
+  document.getElementById('piko-level1').style.display = open ? 'none' : 'block';
+  document.getElementById('piko-level2').classList.toggle('open', open);
+}
+function toggleTaskSteps() {
+  const steps = document.getElementById('piko-task-steps');
+  const chev = document.getElementById('piko-task-chevron');
+  const hidden = steps.style.display === 'none';
+  steps.style.display = hidden ? 'flex' : 'none';
+  chev.classList.toggle('collapsed', !hidden);
+}
+function setPikoState(state, text) {
+  drawPiko(document.getElementById('piko-l1-canvas'), state);
+  drawPiko(document.getElementById('piko-l2-canvas'), state);
+  if (text) document.getElementById('piko-l1-title').textContent = text;
+}
+
+// Build 16-block pixel progress bars
+['piko-l1-bar', 'piko-l2-bar'].forEach(id => {
+  document.getElementById(id).innerHTML = Array.from({ length: 16 }, () => '<span class="px-block"></span>').join('');
+});
+
+let pikoTaskTimer = null;
+function startPikoDualTask(title, steps, onComplete) {
+  stopPikoTask(true);
+  let sec = 0, stepIdx = 0;
+  document.getElementById('piko-task-card').style.display = 'flex';
+  document.getElementById('piko-task-title').textContent = title;
+  document.getElementById('piko-l1-bar').style.display = 'flex';
+  document.getElementById('piko-l1-pct').style.display = 'inline';
+  document.getElementById('piko-stop-btn').style.display = 'grid';
+  drawPiko(document.getElementById('piko-l1-canvas'), 'forge');
+  drawPiko(document.getElementById('piko-l2-canvas'), 'forge');
+
+  const renderTask = () => {
+    const pct = Math.min(100, Math.round(((stepIdx + 0.5) / steps.length) * 100));
+    const tStr = `00:${String(sec).padStart(2, '0')}`;
+    document.getElementById('piko-tab-timer').textContent = tStr;
+    document.getElementById('piko-l1-pct').textContent = pct + '%';
+    document.getElementById('piko-l1-title').textContent = steps[Math.min(stepIdx, steps.length - 1)];
+    document.getElementById('piko-l1-sub').textContent = `STEP ${Math.min(stepIdx + 1, steps.length)}/${steps.length} · 進行中`;
+    document.getElementById('piko-task-meta').textContent = `${pct}%  ${tStr}`;
+
+    const litCount = Math.round((pct / 100) * 16);
+    ['piko-l1-bar', 'piko-l2-bar'].forEach(id => {
+      [...document.getElementById(id).children].forEach((b, i) => b.classList.toggle('lit', i < litCount));
+    });
+
+    document.getElementById('piko-task-steps').innerHTML = steps.map((s, i) => {
+      if (i < stepIdx) return `<div class="claude-step done"><span><span style="color:#4ADE80;">■</span> ${s}</span><span class="doto">0.${6 + i*2}s</span></div>`;
+      if (i === stepIdx) return `<div class="claude-step active"><span><span class="px-dot pulse" style="display:inline-block;margin-right:6px;"></span>${s}</span><span class="doto" style="color:#7CA4FF;">NOW</span></div>`;
+      return `<div class="claude-step todo"><span>□ ${s}</span><span class="doto">WAIT</span></div>`;
+    }).join('');
+  };
+
+  renderTask();
+  pikoTaskTimer = setInterval(() => {
+    sec++;
+    if (sec % 2 === 0) stepIdx++;
+    if (stepIdx >= steps.length) {
+      clearInterval(pikoTaskTimer);
+      pikoTaskTimer = null;
+      const tStr = `00:${String(sec).padStart(2, '0')}`;
+      document.getElementById('piko-tab-timer').textContent = `DONE · ${tStr}`;
+      document.getElementById('piko-tab-dot').className = 'px-dot green';
+      document.getElementById('piko-l1-pct').textContent = '100%';
+      document.getElementById('piko-l1-title').textContent = `✓ ${title}已完成！`;
+      document.getElementById('piko-l1-sub').textContent = `TOTAL ${tStr} · 點擊查看結果`;
+      document.getElementById('piko-task-meta').textContent = `100%  ${tStr}`;
+      document.getElementById('piko-stop-btn').style.display = 'none';
+      ['piko-l1-bar', 'piko-l2-bar'].forEach(id => [...document.getElementById(id).children].forEach(b => b.classList.add('lit')));
+      document.getElementById('piko-task-steps').innerHTML = steps.map((s, i) =>
+        `<div class="claude-step done"><span><span style="color:#4ADE80;">■</span> ${s}</span><span class="doto">DONE</span></div>`
+      ).join('');
+      drawPiko(document.getElementById('piko-l1-canvas'), 'seal');
+      drawPiko(document.getElementById('piko-l2-canvas'), 'seal');
+      if (onComplete) onComplete();
+    } else {
+      renderTask();
+    }
+  }, 850);
+}
+
+function stopPikoTask(silent = false) {
+  if (pikoTaskTimer) { clearInterval(pikoTaskTimer); pikoTaskTimer = null; }
+  document.getElementById('piko-stop-btn').style.display = 'none';
+  if (!silent) {
+    document.getElementById('piko-tab-timer').textContent = 'READY';
+    showToast('已停止 Piko 目前任務');
+  }
+}
+
+function runPikoAutoPreset() {
+  togglePikoExpand(true);
+  startPikoDualTask('正在準備 64M 推薦設定', [
+    '偵測本機顯卡（RTX 4060 · 12 GB）',
+    '連結 Point Store 已檢查數據包',
+    '計算最佳訓練參數與預估時間...',
+    '自動套用 64M 標準版並產生草稿',
+  ], () => {
+    WIZ.size = '64M';
+    WIZ.origin = '從零開始訓練';
+    WIZ.datasets = ['demo_canton_daily', 'demo_hk_places', 'demo_eval_core'];
+    if (document.getElementById('view-wizard').classList.contains('active')) renderWizard();
+    showToast('✓ Piko 已自動套用 64M 標準版推薦設定');
+  });
+}
+
+function runPikoDatasetCheck() {
+  togglePikoExpand(true);
+  startPikoDualTask('正在檢查全部數據包安全狀態', [
+    '掃描 D:\\PTS 本機數據包目錄',
+    '核對 4 份數據包安全指紋',
+    '確認零個人私隱與異常字句...',
+    '產生完整安全檢查報告',
+  ], () => showToast('✓ 全部 4 份數據包均已通過安全檢查'));
+}
+
+function sendPikoMsg() {
+  const inp = document.getElementById('piko-chat-input');
+  const txt = inp.value.trim();
+  if (!txt) return;
+  inp.value = '';
+  const body = document.getElementById('piko-chat-body');
+  body.insertAdjacentHTML('beforeend', `<div style="align-self:flex-end;background:#252B3B;color:#fff;padding:7px 11px;border-radius:4px;font-size:12px;">${txt}</div>`);
+  setTimeout(() => {
+    body.insertAdjacentHTML('beforeend', `<div style="background:#0D0F14;border:1px solid #262B38;padding:8px 11px;border-radius:4px;font-size:12px;line-height:1.5;" class="pixel-cn">收到！「${txt}」已記低，你可以隨時拉住我頂欄將我擺去畫面隔離，唔會阻住你操作主畫面～</div>`);
+    body.scrollTop = body.scrollHeight;
+  }, 320);
+}
+
+// Toast helper
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+</script>
+</body>
+</html>
