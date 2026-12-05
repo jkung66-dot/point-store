@@ -991,7 +991,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
       </div>
 
       <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:2px;">
-        <button style="color:var(--muted);" onclick="goScreen('hub')">← 返回雙軟件啟動頁</button>
+        <button style="color:var(--muted);" onclick="openSuiteHub()">← 返回雙軟件啟動頁</button>
         <button style="color:var(--cobalt);font-weight:700;" onclick="openPointStoreApp()">開啟 Point Store</button>
       </div>
     </div>
@@ -1028,7 +1028,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
     <div style="display:flex;flex-direction:column;gap:14px;">
       <div class="win-bar">
         <div class="traffic"><i></i><i></i><i></i></div>
-        <div class="brand-pill" onclick="goScreen('hub')" title="返回雙軟件啟動頁">
+        <div class="brand-pill" onclick="openSuiteHub()" title="返回雙軟件啟動頁">
           <div class="dot-logo" data-logo="T"></div>
           <span class="doto" style="font-size:12px;color:var(--muted);">TPF 0.4</span>
         </div>
@@ -1768,6 +1768,15 @@ function refreshAllPikos() {
 refreshAllPikos();
 
 // ==================== 3. THEME & NAVIGATION + TWO-WAY APP LINKING ====================
+function openSuiteHub() {
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.open_suite_hub) {
+    window.pywebview.api.open_suite_hub();
+    return;
+  }
+  const t = document.documentElement.getAttribute('data-theme') || 'light';
+  try { localStorage.setItem('toppoint_theme', t); } catch (e) {}
+  window.location.href = './index.html';
+}
 function openPointStoreApp() {
   if (window.pywebview && window.pywebview.api && window.pywebview.api.open_point_store) {
     window.pywebview.api.open_point_store();
@@ -1776,7 +1785,7 @@ function openPointStoreApp() {
   }
   const t = document.documentElement.getAttribute('data-theme') || 'light';
   try { localStorage.setItem('toppoint_theme', t); } catch (e) {}
-  window.location.href = './index.html?from=foundry';
+  window.location.href = './pts-app.html?from=foundry';
 }
 function setTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
