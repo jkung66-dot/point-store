@@ -588,34 +588,78 @@
     font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
   }
 
-  /* ==================== FLOATING RPG PIXEL BUDDY WIDGET (3 STATES) ==================== */
+  /* ==================== INDEPENDENT PERSISTENT FLOATING OVERLAY: PIKO AGENT ==================== */
   #buddy-root {
-    position: fixed; right: 24px; bottom: 56px; z-index: 50;
-    display: flex; flex-direction: column; align-items: flex-end; gap: 12px;
+    position: fixed; right: 24px; bottom: 24px; z-index: 900;
+    display: flex; flex-direction: column; align-items: flex-end;
+    user-select: none; touch-action: none; will-change: transform;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #buddy-root.is-dragging {
+    transition: none !important;
+    filter: drop-shadow(0 24px 44px rgba(0,0,0,0.38));
+  }
+  #buddy-root[data-mode="minimized"] .pts-piko-minimized { display: block; animation: ptsModeMorph 0.22s cubic-bezier(0.22,1,0.36,1); }
+  #buddy-root[data-mode="minimized"] .pts-piko-compact,
+  #buddy-root[data-mode="minimized"] .pts-piko-expanded { display: none; }
+  #buddy-root[data-mode="compact"] .pts-piko-compact { display: block; }
+  #buddy-root[data-mode="compact"] .pts-piko-minimized,
+  #buddy-root[data-mode="compact"] .pts-piko-expanded { display: none; }
+  #buddy-root[data-mode="expanded"] .pts-piko-expanded { display: flex; }
+  #buddy-root[data-mode="expanded"] .pts-piko-minimized,
+  #buddy-root[data-mode="expanded"] .pts-piko-compact { display: none; }
+  #buddy-root.mode-morphing .pts-piko-compact,
+  #buddy-root.mode-morphing .pts-piko-expanded { animation: ptsModeMorph 0.22s cubic-bezier(0.22,1,0.36,1); }
+  @keyframes ptsModeMorph {
+    0% { opacity: 0.82; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  /* In-place expression & text micro-transitions (ZERO outer box jump!) */
+  .piko-expr-morph { animation: pikoExprMorph 0.22s cubic-bezier(0.22,1,0.36,1); }
+  @keyframes pikoExprMorph {
+    0% { transform: scale(0.88) translateY(2px); opacity: 0.72; }
+    55% { transform: scale(1.07) translateY(-2px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .piko-line-swap { animation: pikoLineSwap 0.2s cubic-bezier(0.22,1,0.36,1); }
+  @keyframes pikoLineSwap {
+    0% { opacity: 0.15; transform: translateY(3px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .pts-ctx-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10.5px; color: var(--brand-signal); background: rgba(230,50,41,0.1);
+    border: 1px solid rgba(230,50,41,0.28); border-radius: 5px; padding: 3px 8px;
+    margin: 10px 14px 0; align-self: flex-start;
+  }
+  .pts-mini-badge {
+    position: absolute; bottom: -5px; right: -5px;
+    background: var(--brand-signal); color: #fff; font-size: 9px; font-weight: 700;
+    padding: 1px 5px; border-radius: 4px; display: none;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.35);
   }
   .buddy-icon-box { display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
   .buddy-icon-box svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 
   /* State 1: Idle Buddy Dock Only */
   .buddy-idle-dock {
-    width: 68px; height: 68px; border-radius: 8px;
-    background: var(--rpg-bg); border: 1px solid var(--rpg-bezel);
+    width: 64px; height: 64px; border-radius: 8px;
+    background: var(--rpg-bg); border: 1.5px solid var(--brand-signal);
     box-shadow: var(--rpg-shadow); padding: 4px;
-    cursor: pointer; position: relative; transition: transform 0.18s ease;
+    cursor: grab; position: relative; transition: transform 0.18s ease;
   }
-  .buddy-idle-dock:hover { transform: translateY(-3px) scale(1.03); }
+  .buddy-idle-dock:hover { transform: translateY(-2px) scale(1.04); }
+  .buddy-idle-dock:active { cursor: grabbing; }
   .buddy-idle-inner {
     width: 100%; height: 100%; border-radius: 4px;
     background: var(--rpg-bay); border: 1px solid var(--rpg-bezel);
     display: flex; align-items: center; justify-content: center; position: relative;
   }
 
-  /* State 2: RPG Dialogue Box */
+  /* State 2: Persistent RPG Dialogue Box (NO box-level re-mount animation!) */
   .rpg-widget {
     position: relative; width: 404px; padding-top: 12px; cursor: pointer;
-    animation: rpgEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  @keyframes rpgEnter { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
   .rpg-nameplate {
     position: absolute; left: 16px; top: 1px; z-index: 2;
     display: inline-flex; align-items: center; gap: 6px;
@@ -671,13 +715,12 @@
   .pixel-led { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; background: var(--status-pass); }
   .pixel-led.red { background: var(--brand-signal); }
 
-  /* State 3: Expanded Clean Nothing x Arc AI Chat Popover */
+  /* State 3: Expanded Independent AI Overlay Window */
   .ai-popover {
-    width: 380px; height: 520px; border-radius: 16px;
+    width: 380px; height: 520px; max-height: calc(100vh - 36px); border-radius: 16px;
     background: var(--surface-elevated); border: 1px solid var(--border-default);
     box-shadow: 0 20px 50px rgba(0,0,0,0.22);
     display: flex; flex-direction: column; overflow: hidden;
-    animation: rpgEnter 0.24s cubic-bezier(0.22,1,0.36,1);
   }
   .ai-head {
     padding: 14px 16px; background: var(--surface-canvas); border-bottom: 1px solid var(--border-subtle);
@@ -1574,6 +1617,15 @@ function showLogin() {
   document.getElementById('login-view').classList.remove('hidden');
 }
 
+const PTS_PAGE_LABELS = {
+  library: 'Point 資料庫',
+  convert: '轉換格式',
+  safety: '安全檢查',
+  store: '商店',
+  community: '社群',
+  settings: '設定',
+};
+
 function goPage(p) {
   state.page = p;
   document.querySelectorAll('.page').forEach(el => el.classList.remove('active'));
@@ -1588,15 +1640,25 @@ function goPage(p) {
   convTile.classList.toggle('primary-tile', p !== 'safety');
   safeTile.classList.toggle('alert-active', p === 'safety');
 
-  if (state.buddyMode === 'rpg') renderBuddy();
   renderAll();
-  triggerBuddyReact();
+  // Passively notify independent Piko overlay (ZERO box remount or jump!)
+  if (window.PikoAgent) {
+    const ctx = PAGE_BUDDY[p] || PAGE_BUDDY.library;
+    window.PikoAgent.notifyRoute({
+      id: p,
+      label: PTS_PAGE_LABELS[p] || 'Point 資料庫',
+      sprite: ctx.sprite,
+      hint: ctx.line,
+      alert: Boolean(ctx.red),
+    });
+  }
 }
 
 function toggleTheme() { setTheme(state.theme === 'light' ? 'dark' : 'light'); }
 function setTheme(th) {
   state.theme = th;
   document.documentElement.setAttribute('data-theme', th);
+  try { localStorage.setItem('toppoint_theme', th); } catch (e) {}
   document.getElementById('login-theme-btn').textContent = th === 'light' ? '淺色模式' : '深色模式';
   document.querySelectorAll('#set-theme-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.th === th));
   PTSBridge.saveSettings({ rootPath: state.rootPath, theme: state.theme, lang: state.lang });
@@ -2660,8 +2722,7 @@ async function doRemoveQuarantine(qid) {
 }
 
 // =========================================================================
-// =========================================================================
-// TWO-WAY LINK TO TOPPOINT FOUNDRY + DRAGGABLE DUAL-LEVEL PIKO AGENT (SYNCED!)
+// TWO-WAY LINK TO TOPPOINT FOUNDRY + INDEPENDENT PERSISTENT OVERLAY PIKO AGENT
 // =========================================================================
 function openFoundryApp() {
   if (window.pywebview && window.pywebview.api && window.pywebview.api.open_foundry) {
@@ -2674,63 +2735,385 @@ function openFoundryApp() {
 }
 try {
   const syncedT = localStorage.getItem('toppoint_theme');
-  if (syncedT === 'dark' || syncedT === 'light') document.documentElement.setAttribute('data-theme', syncedT);
+  if (syncedT === 'dark' || syncedT === 'light') {
+    state.theme = syncedT;
+    document.documentElement.setAttribute('data-theme', syncedT);
+  }
 } catch (e) {}
 
 const ptsTask = { running: false, done: false, sec: 0, stepIdx: 0, collapsed: false, timer: null, title: '', steps: [] };
-const ptsDrag = { active: false, moved: false, startX: 0, startY: 0, offX: 0, offY: 0, left: null, top: null };
 
-function applyPtsDragPos() {
+const PikoAgent = (() => {
   const root = document.getElementById('buddy-root');
-  if (!root || ptsDrag.left === null) return;
-  root.style.left = ptsDrag.left + 'px';
-  root.style.top = ptsDrag.top + 'px';
-  root.style.right = 'auto';
-  root.style.bottom = 'auto';
-  requestAnimationFrame(() => {
-    if (ptsDrag.left === null) return;
-    const r = root.getBoundingClientRect();
-    const clampedL = Math.max(12, Math.min(window.innerWidth - r.width - 12, ptsDrag.left));
-    const clampedT = Math.max(12, Math.min(window.innerHeight - r.height - 12, ptsDrag.top));
-    if (clampedL !== ptsDrag.left || clampedT !== ptsDrag.top) {
-      ptsDrag.left = clampedL; ptsDrag.top = clampedT;
-      root.style.left = clampedL + 'px';
-      root.style.top = clampedT + 'px';
+  const ANCHOR_KEY = 'toppoint_piko_anchor';
+  const DEFAULT_ANCHOR = { hEdge: 'right', hDist: 24, vEdge: 'bottom', vDist: 24 };
+  let mode = 'compact'; // 'minimized' | 'compact' | 'expanded'
+  let mounted = false;
+  let anchor = loadAnchor();
+  let drag = { active: false, moved: false, startX: 0, startY: 0, offX: 0, offY: 0 };
+  let curSprite = 'welcome';
+
+  function loadAnchor() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(ANCHOR_KEY) || 'null');
+      if (raw && (raw.hEdge === 'left' || raw.hEdge === 'right') && (raw.vEdge === 'top' || raw.vEdge === 'bottom')) {
+        return {
+          hEdge: raw.hEdge,
+          hDist: Math.max(12, Number(raw.hDist) || 24),
+          vEdge: raw.vEdge,
+          vDist: Math.max(12, Number(raw.vDist) || 24),
+        };
+      }
+    } catch (e) {}
+    return { ...DEFAULT_ANCHOR };
+  }
+  function saveAnchor() {
+    try { localStorage.setItem(ANCHOR_KEY, JSON.stringify(anchor)); } catch (e) {}
+  }
+
+  function applyAnchor(withSafetyNudge = true) {
+    root.style.transform = 'translate3d(0px, 0px, 0px)';
+    root.style.transformOrigin = `${anchor.vEdge} ${anchor.hEdge}`;
+    if (anchor.hEdge === 'right') {
+      root.style.right = anchor.hDist + 'px';
+      root.style.left = 'auto';
+    } else {
+      root.style.left = anchor.hDist + 'px';
+      root.style.right = 'auto';
     }
-  });
-}
-function startPtsBuddyDrag(e) {
-  const root = document.getElementById('buddy-root');
-  if (!root) return;
-  e.preventDefault();
-  ptsDrag.active = true;
-  ptsDrag.moved = false;
-  ptsDrag.startX = e.clientX;
-  ptsDrag.startY = e.clientY;
-  document.body.style.userSelect = 'none';
-  const r = root.getBoundingClientRect();
-  ptsDrag.offX = e.clientX - r.left;
-  ptsDrag.offY = e.clientY - r.top;
-}
-window.addEventListener('pointermove', e => {
-  if (!ptsDrag.active) return;
-  const root = document.getElementById('buddy-root');
-  if (!root) return;
-  if (!ptsDrag.moved && Math.hypot(e.clientX - ptsDrag.startX, e.clientY - ptsDrag.startY) < 5) return;
-  ptsDrag.moved = true;
-  const r = root.getBoundingClientRect();
-  ptsDrag.left = Math.max(12, Math.min(window.innerWidth - r.width - 12, e.clientX - ptsDrag.offX));
-  ptsDrag.top = Math.max(12, Math.min(window.innerHeight - r.height - 12, e.clientY - ptsDrag.offY));
-  root.style.left = ptsDrag.left + 'px';
-  root.style.top = ptsDrag.top + 'px';
-  root.style.right = 'auto';
-  root.style.bottom = 'auto';
-});
-window.addEventListener('pointerup', () => {
-  if (!ptsDrag.active) return;
-  ptsDrag.active = false;
-  document.body.style.userSelect = '';
-});
+    if (anchor.vEdge === 'bottom') {
+      root.style.bottom = anchor.vDist + 'px';
+      root.style.top = 'auto';
+    } else {
+      root.style.top = anchor.vDist + 'px';
+      root.style.bottom = 'auto';
+    }
+    if (!withSafetyNudge) return;
+    requestAnimationFrame(() => {
+      if (drag.active) return;
+      const r = root.getBoundingClientRect();
+      let dx = 0, dy = 0;
+      if (r.left < 12) dx = 12 - r.left;
+      else if (r.right > window.innerWidth - 12) dx = (window.innerWidth - 12) - r.right;
+      if (r.top < 12) dy = 12 - r.top;
+      else if (r.bottom > window.innerHeight - 12) dy = (window.innerHeight - 12) - r.bottom;
+      if (dx !== 0 || dy !== 0) {
+        root.style.transform = `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0px)`;
+      }
+    });
+  }
+
+  function commitAnchorFromRect(r) {
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    anchor = {
+      hEdge: cx < window.innerWidth * 0.5 ? 'left' : 'right',
+      hDist: cx < window.innerWidth * 0.5
+        ? Math.max(12, Math.round(r.left))
+        : Math.max(12, Math.round(window.innerWidth - r.right)),
+      vEdge: cy < window.innerHeight * 0.35 ? 'top' : 'bottom',
+      vDist: cy < window.innerHeight * 0.35
+        ? Math.max(12, Math.round(r.top))
+        : Math.max(12, Math.round(window.innerHeight - r.bottom)),
+    };
+    saveAnchor();
+    applyAnchor(true);
+  }
+
+  function bindDragHandle(handleEl, onClickIfNotDragged) {
+    if (!handleEl) return;
+    handleEl.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      e.preventDefault();
+      drag.active = true;
+      drag.moved = false;
+      drag.startX = e.clientX;
+      drag.startY = e.clientY;
+      const r = root.getBoundingClientRect();
+      drag.offX = e.clientX - r.left;
+      drag.offY = e.clientY - r.top;
+      document.body.style.userSelect = 'none';
+      handleEl.setPointerCapture(e.pointerId);
+    });
+    handleEl.addEventListener('pointermove', e => {
+      if (!drag.active) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 5) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        root.classList.add('is-dragging');
+        root.style.transform = 'none';
+      }
+      const r = root.getBoundingClientRect();
+      const nx = Math.max(12, Math.min(window.innerWidth - r.width - 12, e.clientX - drag.offX));
+      const ny = Math.max(12, Math.min(window.innerHeight - r.height - 12, e.clientY - drag.offY));
+      root.style.left = nx + 'px';
+      root.style.top = ny + 'px';
+      root.style.right = 'auto';
+      root.style.bottom = 'auto';
+    });
+    handleEl.addEventListener('pointerup', e => {
+      if (!drag.active) return;
+      const wasMoved = drag.moved;
+      drag.active = false;
+      document.body.style.userSelect = '';
+      try { handleEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (wasMoved) {
+        root.classList.remove('is-dragging');
+        commitAnchorFromRect(root.getBoundingClientRect());
+        setTimeout(() => { drag.moved = false; }, 0);
+      } else if (onClickIfNotDragged) {
+        onClickIfNotDragged();
+      }
+    });
+    handleEl.addEventListener('dblclick', e => {
+      if (e.target.closest('button')) return;
+      resetPosition();
+    });
+  }
+
+  function mountOnce() {
+    if (mounted) return;
+    mounted = true;
+    const gripHtml = `<span class="pts-px-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
+    const barBlocks = Array.from({ length: 16 }, () => `<span class="pts-px-block"></span>`).join('');
+    root.setAttribute('data-mode', mode);
+    root.innerHTML = `
+      <!-- MODE 0: MINIMIZED 64x64 FLOATING PIXEL BADGE -->
+      <div class="buddy-idle-dock pts-piko-minimized pts-drag-handle" id="pts-piko-mini" title="拖曳移動位置 · 點擊展開 Piko Agent 小助手（雙擊還原右下角）">
+        <div class="buddy-idle-inner">
+          <div class="buddy-sprite-wrap" id="pts-piko-mini-sprite" style="width:42px;height:42px;">${BUDDY_SVGS.idle}</div>
+          <span class="pixel-led" id="pts-piko-mini-led"></span>
+          <span class="pts-mini-badge font-dot" id="pts-piko-mini-badge">0%</span>
+        </div>
+      </div>
+
+      <!-- MODE 1: COMPACT PERSISTENT RPG BAR -->
+      <div class="rpg-widget pts-piko-compact" id="pts-piko-compact">
+        <div class="rpg-nameplate font-rpg pts-drag-handle" id="pts-piko-tab-drag" title="按住拖曳至畫面任何位置 · 雙擊還原右下角">
+          ${gripHtml}
+          <span id="pts-piko-tab-dot" style="width:5px;height:5px;background:var(--status-pass);display:inline-block;"></span>
+          <span>Piko Agent 小助手</span>
+          <span class="font-dot" id="pts-piko-tab-timer" style="color:#FF6B63;font-size:12px;display:none;"></span>
+        </div>
+        <button class="rpg-close" onclick="event.stopPropagation();PikoAgent.setMode('minimized')" title="縮小成頭像徽章">—</button>
+        <div class="rpg-window" id="pts-piko-compact-click">
+          <div class="rpg-bezel"></div>
+          <span class="rpg-stud tl"></span><span class="rpg-stud tr"></span>
+          <span class="rpg-stud bl"></span><span class="rpg-stud br"></span>
+          <div class="rpg-text-col">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <p class="rpg-line font-rpg" id="pts-piko-l1-line" style="margin:0;"></p>
+              <span class="font-dot" id="pts-piko-l1-pct" style="color:#FF6B63;font-size:14px;display:none;">0%</span>
+            </div>
+            <div class="pts-px-bar" id="pts-piko-l1-bar" style="display:none;">${barBlocks}</div>
+            <div class="rpg-prompt font-rpg"><span>獨立懸浮層 · 點擊展開對話</span><span class="rpg-tri"></span></div>
+          </div>
+          <div class="rpg-portrait">
+            <div class="buddy-sprite-wrap" id="pts-piko-l1-sprite">${BUDDY_SVGS.idle}</div>
+            <span class="pixel-led" id="pts-piko-l1-led"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODE 2: EXPANDED INDEPENDENT AI OVERLAY WINDOW -->
+      <div class="ai-popover pts-piko-expanded" id="pts-piko-expanded">
+        <div class="ai-head pts-drag-handle" id="pts-piko-l2-drag" title="按住標題欄拖曳 · 雙擊還原右下角">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="pts-px-grip" style="opacity:0.55;"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <div class="buddy-icon-box" id="pts-piko-l2-sprite" style="width:34px;height:34px;border-radius:8px;background:var(--surface-subtle);padding:3px;">${BUDDY_SVGS.idle}</div>
+            <div>
+              <div style="font-weight:700;font-size:13.5px;">Piko Agent 小助手</div>
+              <div class="font-dot" style="font-size:10px;color:var(--text-secondary);">OVERLAY AGENT · POINT STORE</div>
+            </div>
+          </div>
+          <button class="btn btn-sec btn-sm" style="border-radius:6px;padding:4px 10px;" onclick="event.stopPropagation();PikoAgent.setMode('compact')">收合 —</button>
+        </div>
+        <div class="pts-ctx-pill">
+          <span style="width:5px;height:5px;border-radius:50%;background:var(--brand-signal);display:inline-block;"></span>
+          <span>目前感知畫面：<strong id="pts-piko-ctx-label">Point 資料庫</strong></span>
+        </div>
+        <div class="ai-body" id="ai-chat-body">
+          <div class="pts-claude-card" id="pts-task-card" style="display:none;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong id="pts-task-title" style="font-size:12.5px;"></strong>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="font-dot" id="pts-task-meta" style="font-size:13.5px;color:var(--brand-signal);">0%  00:00</span>
+                <button class="pts-chev-btn" id="pts-task-chev" onclick="togglePtsTaskSteps()" title="收合 / 展開步驟">
+                  <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="M5 12.5L10 7.5L15 12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="pts-px-bar" id="pts-piko-l2-bar">${barBlocks}</div>
+            <div id="pts-task-steps" style="display:flex;flex-direction:column;gap:4px;"></div>
+          </div>
+          <div id="pts-chat-log" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+        <div class="ai-foot">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="chip" style="padding:4px 10px;font-size:11px;border-color:rgba(230,50,41,0.4);color:var(--brand-signal);font-weight:700;" onclick="runPtsPikoScanTask()">✦ 自動整理並檢查數據包</button>
+            <button class="chip" style="padding:4px 10px;font-size:11px;" onclick="askBuddy('檢視隔離區')">檢視隔離區</button>
+            <button class="chip" style="padding:4px 10px;font-size:11px;color:#1D5BFF;" onclick="openFoundryApp()">↗ 前往 Foundry 訓練</button>
+          </div>
+          <form class="ai-input-row" onsubmit="event.preventDefault();askBuddy(this.q.value);this.q.value='';">
+            <input name="q" placeholder="想找什麼資料？直接問我…" autocomplete="off">
+            <button type="button" class="pts-stop-btn" id="pts-piko-stop" style="display:none;" onclick="stopPtsTask()" title="停止任務"><svg width="10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>
+            <button class="ai-send" type="submit" title="傳送"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 13V3M3.5 7.5L8 3L12.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          </form>
+        </div>
+      </div>
+    `;
+
+    bindDragHandle(document.getElementById('pts-piko-mini'), () => setMode('compact'));
+    bindDragHandle(document.getElementById('pts-piko-tab-drag'));
+    bindDragHandle(document.getElementById('pts-piko-l2-drag'));
+    document.getElementById('pts-piko-compact-click').addEventListener('click', () => {
+      if (!drag.moved) setMode('expanded');
+    });
+    window.addEventListener('resize', () => applyAnchor(true));
+    applyAnchor(false);
+    renderChatMessages();
+    const initCtx = PAGE_BUDDY[state.page] || PAGE_BUDDY.library;
+    patchExpressionAndLine(initCtx.sprite, initCtx.line, Boolean(initCtx.red), false);
+  }
+
+  function setMode(nextMode) {
+    mountOnce();
+    if (mode === nextMode) return;
+    mode = nextMode;
+    state.buddyMode = mode === 'expanded' ? 'chat' : mode === 'minimized' ? 'idle' : 'rpg';
+    root.setAttribute('data-mode', mode);
+    root.classList.remove('mode-morphing');
+    void root.offsetWidth;
+    root.classList.add('mode-morphing');
+    applyAnchor(true);
+  }
+
+  function patchExpressionAndLine(spriteName, lineText, isRed, animate = true) {
+    mountOnce();
+    const svg = BUDDY_SVGS[spriteName] || BUDDY_SVGS.idle;
+    if (spriteName !== curSprite || !animate) {
+      curSprite = spriteName;
+      ['pts-piko-mini-sprite', 'pts-piko-l1-sprite', 'pts-piko-l2-sprite'].forEach(id => {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.innerHTML = svg;
+        if (animate) {
+          box.classList.remove('piko-expr-morph');
+          void box.offsetWidth;
+          box.classList.add('piko-expr-morph');
+        }
+      });
+    }
+    const lineEl = document.getElementById('pts-piko-l1-line');
+    if (lineEl && lineText && lineEl.textContent !== lineText) {
+      lineEl.textContent = lineText;
+      if (animate) {
+        lineEl.classList.remove('piko-line-swap');
+        void lineEl.offsetWidth;
+        lineEl.classList.add('piko-line-swap');
+      }
+    }
+    const dot = document.getElementById('pts-piko-tab-dot');
+    if (dot) dot.style.background = isRed ? 'var(--brand-signal)' : 'var(--status-pass)';
+    ['pts-piko-mini-led', 'pts-piko-l1-led'].forEach(id => {
+      const l = document.getElementById(id);
+      if (l) l.classList.toggle('red', Boolean(isRed));
+    });
+  }
+
+  function notifyRoute(ctx) {
+    mountOnce();
+    if (!ctx) return;
+    const lbl = document.getElementById('pts-piko-ctx-label');
+    if (lbl && ctx.label) lbl.textContent = ctx.label;
+    // Never interrupt an active running AI task!
+    if (ptsTask.running) return;
+    patchExpressionAndLine(ctx.sprite || 'idle', ctx.hint, Boolean(ctx.alert), true);
+  }
+
+  function renderChatMessages() {
+    mountOnce();
+    const log = document.getElementById('pts-chat-log');
+    if (!log) return;
+    log.innerHTML = state.chatMessages.map(m => {
+      if (m.role === 'user') return `<div class="ai-msg-user">${m.text}</div>`;
+      return `
+        <div class="ai-msg-bot">${m.text}</div>
+        ${(m.jumps || []).map(j => `
+          <button class="ai-jump-card ${j.warn ? 'warn' : ''}" onclick="aiJump('${j.kind}','${j.targetId}')">
+            <div>
+              <div style="font-size:10px;font-weight:700;color:${j.warn ? 'var(--brand-signal)' : 'var(--text-muted)'};">${j.label}</div>
+              <div class="font-mono" style="font-weight:700;font-size:12px;margin-top:1px;">${j.title}</div>
+              <div style="font-size:11px;color:var(--text-secondary);margin-top:1px;">${j.sub}</div>
+            </div>
+            <span style="color:${j.warn ? 'var(--brand-signal)' : 'var(--text-primary)'};font-weight:700;">→</span>
+          </button>
+        `).join('')}
+      `;
+    }).join('');
+    const body = document.getElementById('ai-chat-body');
+    if (body && !ptsTask.running) body.scrollTop = body.scrollHeight;
+  }
+
+  function patchTaskUI() {
+    mountOnce();
+    const active = ptsTask.running || ptsTask.done;
+    const tStr = `00:${String(ptsTask.sec).padStart(2, '0')}`;
+    const pct = ptsTask.done ? 100 : ptsTask.running ? Math.min(96, Math.round(((ptsTask.stepIdx + 0.5) / ptsTask.steps.length) * 100)) : 0;
+    const litN = Math.round((pct / 100) * 16);
+
+    const card = document.getElementById('pts-task-card');
+    if (card) card.style.display = active ? 'flex' : 'none';
+    const stopBtn = document.getElementById('pts-piko-stop');
+    if (stopBtn) stopBtn.style.display = ptsTask.running ? 'grid' : 'none';
+    const tabTimer = document.getElementById('pts-piko-tab-timer');
+    if (tabTimer) {
+      tabTimer.style.display = active ? 'inline' : 'none';
+      tabTimer.style.color = ptsTask.done ? '#4ADE80' : '#FF6B63';
+      tabTimer.textContent = (ptsTask.done ? 'DONE ' : '') + tStr;
+    }
+    const l1Bar = document.getElementById('pts-piko-l1-bar');
+    const l1Pct = document.getElementById('pts-piko-l1-pct');
+    const miniBadge = document.getElementById('pts-piko-mini-badge');
+    if (l1Bar) l1Bar.style.display = active ? 'flex' : 'none';
+    if (l1Pct) { l1Pct.style.display = active ? 'inline' : 'none'; l1Pct.textContent = pct + '%'; }
+    if (miniBadge) { miniBadge.style.display = ptsTask.running ? 'block' : 'none'; miniBadge.textContent = pct + '%'; }
+
+    if (active) {
+      document.getElementById('pts-task-title').textContent = ptsTask.title;
+      document.getElementById('pts-task-meta').textContent = `${pct}%  ${tStr}`;
+      const chev = document.getElementById('pts-task-chev');
+      if (chev) chev.classList.toggle('collapsed', ptsTask.collapsed);
+      ['pts-piko-l1-bar', 'pts-piko-l2-bar'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) [...b.children].forEach((c, i) => c.classList.toggle('lit', i < litN));
+      });
+      const stepsEl = document.getElementById('pts-task-steps');
+      if (stepsEl) {
+        stepsEl.style.display = ptsTask.collapsed ? 'none' : 'flex';
+        stepsEl.innerHTML = ptsTask.steps.map((s, i) => {
+          if (ptsTask.done || i < ptsTask.stepIdx) return `<div class="pts-claude-step done"><span><span style="color:var(--status-pass);">■</span> ${s}</span><span class="font-dot">0.${8 + i * 2}s</span></div>`;
+          if (i === ptsTask.stepIdx) return `<div class="pts-claude-step active"><span><span style="display:inline-block;width:6px;height:6px;background:var(--brand-signal);margin-right:6px;"></span>${s}</span><span class="font-dot" style="color:var(--brand-signal);">NOW</span></div>`;
+          return `<div class="pts-claude-step todo"><span>□ ${s}</span><span class="font-dot">WAIT</span></div>`;
+        }).join('');
+      }
+      const line = ptsTask.running
+        ? ptsTask.steps[Math.min(ptsTask.stepIdx, ptsTask.steps.length - 1)]
+        : '✓ 3 份數據包全部通過安全檢查並入庫！';
+      patchExpressionAndLine(ptsTask.running ? 'scan' : 'happy', line, ptsTask.running, true);
+    }
+  }
+
+  function resetPosition() {
+    anchor = { ...DEFAULT_ANCHOR };
+    saveAnchor();
+    applyAnchor(true);
+    toast('已將 Piko Agent 還原至右下角預設位置');
+  }
+
+  return { mountOnce, setMode, notifyRoute, renderChatMessages, patchTaskUI, resetPosition, applyAnchor };
+})();
+window.PikoAgent = PikoAgent;
 
 function runPtsPikoScanTask() {
   stopPtsTask(true);
@@ -2742,8 +3125,10 @@ function runPtsPikoScanTask() {
     '掃描個人私隱、電話與異常字句...',
     '產生安全報告並存入 Point 資料庫',
   ];
-  state.buddyMode = 'chat';
-  renderBuddy();
+  PikoAgent.setMode('expanded');
+  PikoAgent.patchTaskUI();
+  const body = document.getElementById('ai-chat-body');
+  if (body) body.scrollTop = 0;
   ptsTask.timer = setInterval(() => {
     ptsTask.sec++;
     if (ptsTask.sec % 2 === 0) ptsTask.stepIdx++;
@@ -2751,156 +3136,29 @@ function runPtsPikoScanTask() {
       clearInterval(ptsTask.timer);
       ptsTask.timer = null; ptsTask.running = false; ptsTask.done = true;
     }
-    renderBuddy();
+    PikoAgent.patchTaskUI();
   }, 850);
 }
 function stopPtsTask(silent) {
   if (ptsTask.timer) { clearInterval(ptsTask.timer); ptsTask.timer = null; }
   ptsTask.running = false;
-  if (!silent) renderBuddy();
+  if (!silent) PikoAgent.patchTaskUI();
 }
 function togglePtsTaskSteps() {
   ptsTask.collapsed = !ptsTask.collapsed;
-  renderBuddy();
+  PikoAgent.patchTaskUI();
 }
-
 function renderBuddy() {
-  const root = document.getElementById('buddy-root');
-  const ctx = PAGE_BUDDY[state.page] || PAGE_BUDDY.library;
-  const spriteSvg = ptsTask.running ? BUDDY_SVGS.scan : ptsTask.done ? BUDDY_SVGS.happy : (BUDDY_SVGS[ctx.sprite] || BUDDY_SVGS.idle);
-  const tStr = `00:${String(ptsTask.sec).padStart(2, '0')}`;
-  const pct = ptsTask.done ? 100 : ptsTask.running ? Math.min(96, Math.round(((ptsTask.stepIdx + 0.5) / ptsTask.steps.length) * 100)) : 0;
-  const litN = Math.round((pct / 100) * 16);
-  const barHtml = `<div class="pts-px-bar">${Array.from({length:16}, (_,i)=>`<span class="pts-px-block ${i<litN?'lit':''}"></span>`).join('')}</div>`;
-  const gripHtml = `<span class="pts-px-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
-
-  if (state.buddyMode === 'idle' && !ptsTask.running) {
-    root.innerHTML = `
-      <div class="buddy-idle-dock pts-drag-handle" onpointerdown="startPtsBuddyDrag(event)" onclick="if(!ptsDrag.moved){state.buddyMode='chat';renderBuddy();}" title="按住拖曳位置 · 點擊開啟 Piko Agent 小助手">
-        <div class="buddy-idle-inner">
-          <div class="buddy-sprite-wrap">${BUDDY_SVGS.idle}</div>
-          <span class="pixel-led ${ctx.red ? 'red' : ''}"></span>
-        </div>
-      </div>
-    `;
-    applyPtsDragPos();
-    return;
-  }
-
-  if (state.buddyMode === 'rpg' || (state.buddyMode === 'idle' && ptsTask.running)) {
-    const activeLine = ptsTask.running ? ptsTask.steps[Math.min(ptsTask.stepIdx, ptsTask.steps.length - 1)] : ptsTask.done ? '✓ 3 份數據包全部通過安全檢查並入庫！' : ctx.line;
-    root.innerHTML = `
-      <div class="rpg-widget" onclick="if(!ptsDrag.moved){state.buddyMode='chat';renderBuddy();}">
-        <div class="rpg-nameplate font-rpg pts-drag-handle" onpointerdown="event.stopPropagation();startPtsBuddyDrag(event)" title="按住拖曳至畫面任何位置">
-          ${gripHtml}
-          <span style="width:5px;height:5px;background:${(ptsTask.running || ctx.red) ? 'var(--brand-signal)' : 'var(--status-pass)'};display:inline-block;"></span>
-          <span>Piko Agent 小助手</span>
-          ${(ptsTask.running || ptsTask.done) ? `<span class="font-dot" style="color:${ptsTask.done?'#4ADE80':'#FF6B63'};font-size:12px;">${ptsTask.done?'DONE ':''}${tStr}</span>` : ''}
-        </div>
-        <button class="rpg-close" onclick="event.stopPropagation();state.buddyMode='idle';renderBuddy()" title="收合小助手">✕</button>
-        <div class="rpg-window">
-          <div class="rpg-bezel"></div>
-          <span class="rpg-stud tl"></span><span class="rpg-stud tr"></span>
-          <span class="rpg-stud bl"></span><span class="rpg-stud br"></span>
-          <div class="rpg-text-col">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-              <p class="rpg-line font-rpg" style="margin:0;">${activeLine}</p>
-              ${(ptsTask.running || ptsTask.done) ? `<span class="font-dot" style="color:#FF6B63;font-size:14px;">${pct}%</span>` : ''}
-            </div>
-            ${(ptsTask.running || ptsTask.done) ? barHtml : ''}
-            <div class="rpg-prompt font-rpg"><span>點擊展開對話</span><span class="rpg-tri"></span></div>
-          </div>
-          <div class="rpg-portrait">
-            <div class="buddy-sprite-wrap">${spriteSvg}</div>
-            <span class="pixel-led ${(ptsTask.running || ctx.red) ? 'red' : ''}"></span>
-          </div>
-        </div>
-      </div>
-    `;
-    applyPtsDragPos();
-    return;
-  }
-
-  // Level 2: Expanded Draggable Floating AI Window + Claude-Style Live Task Card!
-  const taskCardHtml = (ptsTask.running || ptsTask.done) ? `
-    <div class="pts-claude-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <strong style="font-size:12.5px;">${ptsTask.title}</strong>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span class="font-dot" style="font-size:13.5px;color:var(--brand-signal);">${pct}%  ${tStr}</span>
-          <button class="pts-chev-btn ${ptsTask.collapsed?'collapsed':''}" onclick="togglePtsTaskSteps()" title="收合 / 展開步驟">
-            <svg width="13" height="13" viewBox="0 0 20 20" fill="none"><path d="M5 12.5L10 7.5L15 12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
-      </div>
-      ${barHtml}
-      ${ptsTask.collapsed ? '' : `<div style="display:flex;flex-direction:column;gap:4px;">${ptsTask.steps.map((s,i)=>{
-        if (ptsTask.done || i < ptsTask.stepIdx) return `<div class="pts-claude-step done"><span><span style="color:var(--status-pass);">■</span> ${s}</span><span class="font-dot">0.${8+i*2}s</span></div>`;
-        if (i === ptsTask.stepIdx) return `<div class="pts-claude-step active"><span><span style="display:inline-block;width:6px;height:6px;background:var(--brand-signal);margin-right:6px;"></span>${s}</span><span class="font-dot" style="color:var(--brand-signal);">NOW</span></div>`;
-        return `<div class="pts-claude-step todo"><span>□ ${s}</span><span class="font-dot">WAIT</span></div>`;
-      }).join('')}</div>`}
-    </div>
-  ` : '';
-
-  root.innerHTML = `
-    <div class="ai-popover">
-      <div class="ai-head pts-drag-handle" onpointerdown="startPtsBuddyDrag(event)" title="按住拖曳至畫面任何位置">
-        <div style="display:flex;align-items:center;gap:10px;">
-          <span class="pts-px-grip" style="opacity:0.55;"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <div class="buddy-icon-box" style="width:34px;height:34px;border-radius:8px;background:var(--surface-subtle);padding:3px;">${spriteSvg}</div>
-          <div>
-            <div style="font-weight:700;font-size:13.5px;">Piko Agent 小助手</div>
-            <div class="font-dot" style="font-size:10px;color:var(--text-secondary);">DRAG TO MOVE · POINT STORE</div>
-          </div>
-        </div>
-        <button class="btn btn-sec btn-sm" style="border-radius:6px;padding:4px 10px;" onclick="event.stopPropagation();state.buddyMode='rpg';renderBuddy()">收合 —</button>
-      </div>
-      <div class="ai-body" id="ai-chat-body">
-        ${taskCardHtml}
-        ${state.chatMessages.map(m => {
-          if (m.role === 'user') return `<div class="ai-msg-user">${m.text}</div>`;
-          return `
-            <div class="ai-msg-bot">${m.text}</div>
-            ${(m.jumps || []).map(j => `
-              <button class="ai-jump-card ${j.warn ? 'warn' : ''}" onclick="aiJump('${j.kind}','${j.targetId}')">
-                <div>
-                  <div style="font-size:10px;font-weight:700;color:${j.warn ? 'var(--brand-signal)' : 'var(--text-muted)'};">${j.label}</div>
-                  <div class="font-mono" style="font-weight:700;font-size:12px;margin-top:1px;">${j.title}</div>
-                  <div style="font-size:11px;color:var(--text-secondary);margin-top:1px;">${j.sub}</div>
-                </div>
-                <span style="color:${j.warn ? 'var(--brand-signal)' : 'var(--text-primary)'};font-weight:700;">→</span>
-              </button>
-            `).join('')}
-          `;
-        }).join('')}
-      </div>
-      <div class="ai-foot">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="chip" style="padding:4px 10px;font-size:11px;border-color:rgba(230,50,41,0.4);color:var(--brand-signal);font-weight:700;" onclick="runPtsPikoScanTask()">✦ 自動整理並檢查數據包</button>
-          <button class="chip" style="padding:4px 10px;font-size:11px;" onclick="askBuddy('檢視隔離區')">檢視隔離區</button>
-          <button class="chip" style="padding:4px 10px;font-size:11px;color:#1D5BFF;" onclick="openFoundryApp()">↗ 前往 Foundry 訓練</button>
-        </div>
-        <form class="ai-input-row" onsubmit="event.preventDefault();askBuddy(this.q.value);this.q.value='';">
-          <input name="q" placeholder="想找什麼資料？直接問我…" autocomplete="off">
-          ${ptsTask.running ? `<button type="button" class="pts-stop-btn" onclick="stopPtsTask()" title="停止任務"><svg width="10" height="10" viewBox="0 0 10 10"><rect width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>` : ''}
-          <button class="ai-send" type="submit" title="傳送"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 13V3M3.5 7.5L8 3L12.5 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        </form>
-      </div>
-    </div>
-  `;
-  applyPtsDragPos();
-  const body = document.getElementById('ai-chat-body');
-  if (body) body.scrollTop = (ptsTask.running || ptsTask.done) ? 0 : body.scrollHeight;
+  PikoAgent.mountOnce();
 }
 
 function aiJump(kind, targetId) {
-  state.buddyMode = 'idle';
+  // Keep Piko open or compact without resetting user anchor!
   if (kind === 'library') { state.selectedPointId = targetId; goPage('library'); }
   else if (kind === 'safety') { state.safetyTab = 'quarantine'; state.selectedQuarantineId = targetId; goPage('safety'); }
   else if (kind === 'convert') { goPage('convert'); }
   else if (kind === 'community') { goPage('community'); }
   else if (kind === 'store') { goPage('store'); }
-  renderBuddy();
 }
 
 function askBuddy(text) {
@@ -2921,7 +3179,7 @@ function askBuddy(text) {
     jumps.push({ kind: 'store', targetId: '', label: '商店', title: '官方認證資料包', sub: '試閱精選免費資料包' });
   }
   state.chatMessages.push({ role: 'bot', text: reply, jumps });
-  renderBuddy();
+  PikoAgent.renderChatMessages();
 }
 
 function updateBadges() {
@@ -2950,11 +3208,11 @@ function renderAll() {
   renderStore();
   renderCommunity();
   renderSettings();
-  renderBuddy();
 }
 
-// Initial render
+// Initial render + mount persistent Piko overlay ONCE
 renderAll();
+PikoAgent.mountOnce();
 </script>
 </body>
 </html>

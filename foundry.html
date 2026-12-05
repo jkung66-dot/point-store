@@ -690,19 +690,79 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
   display: flex; flex-direction: column; gap: 16px;
 }
 
-/* ==================== DRAGGABLE 8-BIT PIXEL RPG PIKO AGENT (DUAL-LEVEL) ==================== */
+/* ==================== INDEPENDENT PERSISTENT FLOATING OVERLAY: PIKO AGENT ==================== */
 #piko-floating {
   position: fixed;
-  right: 28px;
+  right: 24px;
   bottom: 24px;
-  z-index: 750;
+  z-index: 900;
   user-select: none;
   touch-action: none;
+  will-change: transform;
+  transition: transform 0.22s cubic-bezier(.22, 1, .36, 1);
+}
+#piko-floating.is-dragging {
+  transition: none !important;
+  filter: drop-shadow(0 24px 44px rgba(8, 12, 24, 0.45));
 }
 .rpg-wrap {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  transform-origin: inherit;
+}
+/* Minimized 64x64 floating avatar badge */
+.piko-minimized-dock {
+  display: none;
+  width: 64px; height: 64px; border-radius: 8px;
+  background: var(--rpg-bg);
+  border: 2px solid #252932;
+  padding: 4px;
+  box-shadow: 0 14px 32px rgba(8, 12, 24, 0.38), 0 0 0 1.4px var(--cobalt);
+  cursor: grab; position: relative;
+  transition: transform 0.18s cubic-bezier(.22,1,.36,1), box-shadow 0.18s;
+}
+.piko-minimized-dock:hover { transform: translateY(-2px) scale(1.04); }
+.piko-minimized-dock:active { cursor: grabbing; }
+.piko-minimized-inner {
+  width: 100%; height: 100%; border-radius: 4px;
+  background: #0B0D12; border: 1.2px solid #343946;
+  display: grid; place-items: center; position: relative;
+}
+.piko-mini-badge {
+  position: absolute; bottom: -5px; right: -5px;
+  background: var(--cobalt); color: #fff; font-size: 9px; font-weight: 700;
+  padding: 1px 5px; border-radius: 4px; display: none;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+}
+#piko-floating[data-mode="minimized"] .rpg-wrap { display: none; }
+#piko-floating[data-mode="minimized"] .piko-minimized-dock { display: block; animation: pikoModeMorph 0.22s cubic-bezier(.22,1,.36,1); }
+#piko-floating[data-mode="compact"] .piko-collapsed { display: block; }
+#piko-floating[data-mode="compact"] .piko-expanded { display: none; }
+#piko-floating[data-mode="expanded"] .piko-collapsed { display: none; }
+#piko-floating[data-mode="expanded"] .piko-expanded { display: block; }
+#piko-floating.mode-morphing .rpg-outer { animation: pikoModeMorph 0.22s cubic-bezier(.22,1,.36,1); }
+@keyframes pikoModeMorph {
+  0% { opacity: 0.82; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+/* In-place expression & line micro-transitions (ZERO outer box jump!) */
+.piko-expr-morph { animation: pikoExprMorph 0.22s cubic-bezier(.22,1,.36,1); }
+@keyframes pikoExprMorph {
+  0% { transform: scale(0.88) translateY(2px); opacity: 0.72; }
+  55% { transform: scale(1.07) translateY(-2px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+.piko-line-swap { animation: pikoLineSwap 0.2s cubic-bezier(.22,1,.36,1); }
+@keyframes pikoLineSwap {
+  0% { opacity: 0.15; transform: translateY(3px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.piko-ctx-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10.5px; color: #9BB6FF; background: rgba(29,91,255,0.14);
+  border: 1px solid rgba(29,91,255,0.32); border-radius: 4px; padding: 2px 7px;
+  margin-bottom: 8px;
 }
 .rpg-tab {
   margin-left: 12px;
@@ -776,11 +836,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
 
 /* Level 2 Expanded Window */
 .piko-expanded { width: 376px; display: none; }
-.piko-expanded.open { display: block; animation: popIn 0.22s cubic-bezier(.22,1,.36,1); }
-@keyframes popIn {
-  from { opacity: 0; transform: scale(0.95) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
+.piko-expanded.open { display: block; }
 .piko-win-hdr {
   display: flex; align-items: center; justify-content: space-between;
   padding-bottom: 10px; border-bottom: 1px solid #262B38; margin-bottom: 10px;
@@ -1520,29 +1576,41 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
   </div>
 </div>
 
-<!-- ==================== DRAGGABLE 8-BIT PIXEL RPG PIKO AGENT (DUAL-LEVEL) ==================== -->
-<div id="piko-floating" style="display:none;">
+<!-- ==================== INDEPENDENT PERSISTENT FLOATING OVERLAY: PIKO AGENT ==================== -->
+<div id="piko-floating" data-mode="compact" style="display:none;">
+  <!-- MODE 0: Minimized 64x64 Persistent Pixel Dock -->
+  <div class="piko-minimized-dock" id="piko-mini-dock" title="拖曳移動位置 · 點擊展開 Piko Agent 小助手（雙擊抓手還原預設位置）">
+    <div class="piko-minimized-inner">
+      <span class="corner-px" style="position:absolute;top:4px;right:4px;width:5px;height:5px;background:var(--cobalt);"></span>
+      <canvas class="piko-sprite piko-bob" id="piko-mini-canvas" data-piko="idle" width="40" height="40"></canvas>
+      <span class="piko-mini-badge doto" id="piko-mini-badge">0%</span>
+    </div>
+  </div>
+
   <div class="rpg-wrap">
-    <div class="rpg-tab" id="piko-drag-handle" title="按住拖曳至畫面任何位置">
-      <span class="px-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-      <span class="px-dot pulse" id="piko-tab-dot"></span>
-      <span>Piko Agent 小助手</span>
-      <span class="doto" style="font-size:13px;color:#7CA4FF;" id="piko-tab-timer">READY</span>
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;width:100%;">
+      <div class="rpg-tab" id="piko-drag-handle" title="按住拖曳至畫面任何位置 · 雙擊還原右下角">
+        <span class="px-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="px-dot pulse" id="piko-tab-dot"></span>
+        <span>Piko Agent 小助手</span>
+        <span class="doto" style="font-size:13px;color:#7CA4FF;" id="piko-tab-timer">READY</span>
+      </div>
+      <button id="piko-min-btn" onclick="event.stopPropagation();PikoAgent.setMode('minimized')" title="縮小成頭像徽章" style="margin-right:6px;margin-bottom:4px;background:#1B1E26;border:1px solid #2E3546;color:#9BA3B4;border-radius:4px;width:22px;height:20px;font-size:11px;display:grid;place-items:center;">—</button>
     </div>
 
     <div class="rpg-outer">
       <div class="rpg-inner">
-        <!-- LEVEL 1: COLLAPSED RPG BAR -->
+        <!-- MODE 1: COMPACT RPG BAR -->
         <div class="piko-collapsed" id="piko-level1">
-          <div class="piko-collapsed-row" onclick="togglePikoExpand(true)">
+          <div class="piko-collapsed-row" id="piko-l1-click">
             <div style="flex:1;min-width:0;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <span class="pixel-cn" style="font-size:13px;line-height:1.4;" id="piko-l1-title">全部模型都已就緒！拉住頂欄可以將我擺去畫面任何角落。</span>
+                <span class="pixel-cn" style="font-size:13px;line-height:1.4;" id="piko-l1-title">全部模型都已就緒！拉住頂欄可將我擺放於畫面任何角落。</span>
                 <span class="doto" style="font-size:15px;color:#7CA4FF;display:none;" id="piko-l1-pct">68%</span>
               </div>
               <div class="px-progress-bar" id="piko-l1-bar" style="display:none;"></div>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px;">
-                <span style="color:#8E96A8;" id="piko-l1-sub">DRAG TO MOVE · 雙擊展開</span>
+                <span style="color:#8E96A8;" id="piko-l1-sub">獨立懸浮層 · 按住頂欄拖曳</span>
                 <span style="color:#7CA4FF;font-weight:700;">點擊展開對話 <span class="tri-blink">▼</span></span>
               </div>
             </div>
@@ -1553,20 +1621,26 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
           </div>
         </div>
 
-        <!-- LEVEL 2: EXPANDED DRAGGABLE RPG CHAT WINDOW -->
+        <!-- MODE 2: EXPANDED INDEPENDENT AI AGENT WINDOW -->
         <div class="piko-expanded" id="piko-level2">
-          <div class="piko-win-hdr">
+          <div class="piko-win-hdr" id="piko-l2-drag" style="cursor:grab;" title="按住標題欄拖曳 · 雙擊還原右下角">
             <div style="display:flex;align-items:center;gap:9px;">
+              <span class="px-grip" style="opacity:0.7;"><i></i><i></i><i></i><i></i><i></i><i></i></span>
               <div class="piko-portrait" style="width:36px;height:36px;">
                 <span class="corner-px"></span>
                 <canvas class="piko-sprite" id="piko-l2-canvas" data-piko="forge" width="28" height="28"></canvas>
               </div>
               <div>
                 <div style="font-size:13px;font-weight:700;">Piko Agent 小助手</div>
-                <div class="doto" style="font-size:10px;color:#8E96A8;">DRAG TOP TAB · LOCAL AI</div>
+                <div class="doto" style="font-size:10px;color:#8E96A8;">OVERLAY AGENT · LOCAL AI</div>
               </div>
             </div>
-            <button style="background:#0D0F14;border:1px solid #2B3140;border-radius:4px;padding:4px 10px;font-size:11px;font-weight:700;color:#E5E9F0;" onclick="togglePikoExpand(false)">收合 —</button>
+            <button style="background:#0D0F14;border:1px solid #2B3140;border-radius:4px;padding:4px 10px;font-size:11px;font-weight:700;color:#E5E9F0;" onclick="event.stopPropagation();PikoAgent.setMode('compact')">收合 —</button>
+          </div>
+
+          <div class="piko-ctx-pill" id="piko-ctx-pill">
+            <span class="px-dot" style="width:5px;height:5px;"></span>
+            <span>目前感知畫面：<strong id="piko-ctx-label">模型庫</strong></span>
           </div>
 
           <div class="piko-chat-body" id="piko-chat-body">
@@ -1586,7 +1660,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
             </div>
 
             <div style="background:#0D0F14;border:1px solid #262B38;border-radius:4px;padding:10px 12px;font-size:12px;line-height:1.6;" class="pixel-cn">
-              嗨 Alex！你可以拖住我頂部名牌將我擺去畫面任何位置。想試吓我幫你處理任務同即時顯示進度？點下面快捷指令即刻開始：
+              你好 Alex！我是常駐於畫面頂層的獨立 AI 小助手，切換任何頁面我都會留在原位陪伴操作。點選下方快捷指令立即開始：
             </div>
 
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -1764,6 +1838,15 @@ function startLoginFlow() {
   }, 160);
 }
 
+const FOUNDRY_ROUTE_CTX = {
+  library:  { label: '模型庫',     sprite: 'idle',    hint: '全部模型都已就緒！點選右側卡片可 3D 翻轉查看原檔。' },
+  wizard:   { label: '建立新模型', sprite: 'forge',   hint: '依序完成 7 個簡單步驟，我會即時為你把關顯卡記憶體。' },
+  monitor:  { label: '訓練監控',   sprite: 'monitor', hint: '正在即時監控本機顯卡溫度與訓練進度，完成後即可封簽。' },
+  refine:   { label: '精調模型',   sprite: 'forge',   hint: '補入新數據包強化現有模型，原版本會自動安全保留。' },
+  safety:   { label: '安全與權限', sprite: 'idle',    hint: '可設定模型離線權限與只讀資料夾，確保本機私隱安全。' },
+  settings: { label: '設定',       sprite: 'happy',   hint: '可調整本機模型路徑、深淺主題與雙軟件連動設定。' },
+};
+
 function openView(name) {
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
@@ -1778,9 +1861,10 @@ function openView(name) {
   }
   if (name === 'wizard') renderWizard();
   if (name === 'monitor' && !monitorTimer) startTrainingSim();
-  // Point Store buddy quick-pop tactile reaction on screen switch!
-  const pkEl = document.getElementById('piko-l1-canvas');
-  if (pkEl) { pkEl.classList.remove('buddy-react'); void pkEl.offsetWidth; pkEl.classList.add('buddy-react'); }
+  // Notify independent overlay Piko Agent passively (ZERO outer box jump!)
+  if (window.PikoAgent && FOUNDRY_ROUTE_CTX[name]) {
+    window.PikoAgent.notifyRoute(FOUNDRY_ROUTE_CTX[name]);
+  }
 }
 
 // ==================== 4. MODEL LIBRARY + LIVE 3D BIRTH CERT ====================
@@ -2337,41 +2421,213 @@ function sendTestChat() {
   }, 420);
 }
 
-// ==================== 9. TRULY DRAGGABLE 8-BIT PIXEL RPG PIKO AGENT + DUAL-LEVEL CLAUDE PROGRESS ====================
-const pikoFloat = document.getElementById('piko-floating');
-const pikoHandle = document.getElementById('piko-drag-handle');
-let dragging = false, dragOffX = 0, dragOffY = 0;
+// ==================== 9. INDEPENDENT PERSISTENT FLOATING OVERLAY: PIKO AGENT ====================
+const PikoAgent = (() => {
+  const el = document.getElementById('piko-floating');
+  const ANCHOR_KEY = 'toppoint_piko_anchor';
+  const DEFAULT_ANCHOR = { hEdge: 'right', hDist: 24, vEdge: 'bottom', vDist: 24 };
+  let mode = 'compact'; // 'minimized' | 'compact' | 'expanded'
+  let taskRunning = false;
+  let anchor = loadAnchor();
+  let drag = { active: false, moved: false, startX: 0, startY: 0, offX: 0, offY: 0 };
 
-pikoHandle.addEventListener('pointerdown', e => {
-  e.preventDefault();
-  dragging = true;
-  document.body.style.userSelect = 'none';
-  pikoHandle.setPointerCapture(e.pointerId);
-  const rect = pikoFloat.getBoundingClientRect();
-  pikoFloat.style.left = rect.left + 'px';
-  pikoFloat.style.top = rect.top + 'px';
-  pikoFloat.style.right = 'auto';
-  pikoFloat.style.bottom = 'auto';
-  dragOffX = e.clientX - rect.left;
-  dragOffY = e.clientY - rect.top;
-});
-pikoHandle.addEventListener('pointermove', e => {
-  if (!dragging) return;
-  const rect = pikoFloat.getBoundingClientRect();
-  const nx = Math.max(12, Math.min(window.innerWidth - rect.width - 12, e.clientX - dragOffX));
-  const ny = Math.max(12, Math.min(window.innerHeight - rect.height - 12, e.clientY - dragOffY));
-  pikoFloat.style.left = nx + 'px';
-  pikoFloat.style.top = ny + 'px';
-});
-pikoHandle.addEventListener('pointerup', e => {
-  dragging = false;
-  document.body.style.userSelect = '';
-  pikoHandle.releasePointerCapture(e.pointerId);
-});
+  function loadAnchor() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(ANCHOR_KEY) || 'null');
+      if (raw && (raw.hEdge === 'left' || raw.hEdge === 'right') && (raw.vEdge === 'top' || raw.vEdge === 'bottom')) {
+        return {
+          hEdge: raw.hEdge,
+          hDist: Math.max(12, Number(raw.hDist) || 24),
+          vEdge: raw.vEdge,
+          vDist: Math.max(12, Number(raw.vDist) || 24),
+        };
+      }
+    } catch (e) {}
+    return { ...DEFAULT_ANCHOR };
+  }
+  function saveAnchor() {
+    try { localStorage.setItem(ANCHOR_KEY, JSON.stringify(anchor)); } catch (e) {}
+  }
+
+  // Apply anchor WITHOUT mutating user anchor on expand/collapse!
+  function applyAnchor(withSafetyNudge = true) {
+    el.style.transform = 'translate3d(0px, 0px, 0px)';
+    el.style.transformOrigin = `${anchor.vEdge} ${anchor.hEdge}`;
+    if (anchor.hEdge === 'right') {
+      el.style.right = anchor.hDist + 'px';
+      el.style.left = 'auto';
+    } else {
+      el.style.left = anchor.hDist + 'px';
+      el.style.right = 'auto';
+    }
+    if (anchor.vEdge === 'bottom') {
+      el.style.bottom = anchor.vDist + 'px';
+      el.style.top = 'auto';
+    } else {
+      el.style.top = anchor.vDist + 'px';
+      el.style.bottom = 'auto';
+    }
+    if (!withSafetyNudge) return;
+    requestAnimationFrame(() => {
+      if (el.style.display === 'none' || drag.active) return;
+      const r = el.getBoundingClientRect();
+      let dx = 0, dy = 0;
+      if (r.left < 12) dx = 12 - r.left;
+      else if (r.right > window.innerWidth - 12) dx = (window.innerWidth - 12) - r.right;
+      if (r.top < 12) dy = 12 - r.top;
+      else if (r.bottom > window.innerHeight - 12) dy = (window.innerHeight - 12) - r.bottom;
+      if (dx !== 0 || dy !== 0) {
+        el.style.transform = `translate3d(${Math.round(dx)}px, ${Math.round(dy)}px, 0px)`;
+      }
+    });
+  }
+
+  function commitAnchorFromRect(r) {
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    anchor = {
+      hEdge: cx < window.innerWidth * 0.5 ? 'left' : 'right',
+      hDist: cx < window.innerWidth * 0.5
+        ? Math.max(12, Math.round(r.left))
+        : Math.max(12, Math.round(window.innerWidth - r.right)),
+      vEdge: cy < window.innerHeight * 0.35 ? 'top' : 'bottom',
+      vDist: cy < window.innerHeight * 0.35
+        ? Math.max(12, Math.round(r.top))
+        : Math.max(12, Math.round(window.innerHeight - r.bottom)),
+    };
+    saveAnchor();
+    applyAnchor(true);
+  }
+
+  function bindDragHandle(handleEl, onClickIfNotDragged) {
+    if (!handleEl) return;
+    handleEl.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      e.preventDefault();
+      drag.active = true;
+      drag.moved = false;
+      drag.startX = e.clientX;
+      drag.startY = e.clientY;
+      const r = el.getBoundingClientRect();
+      drag.offX = e.clientX - r.left;
+      drag.offY = e.clientY - r.top;
+      document.body.style.userSelect = 'none';
+      handleEl.setPointerCapture(e.pointerId);
+    });
+    handleEl.addEventListener('pointermove', e => {
+      if (!drag.active) return;
+      if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 5) return;
+      if (!drag.moved) {
+        drag.moved = true;
+        el.classList.add('is-dragging');
+        el.style.transform = 'none';
+      }
+      const r = el.getBoundingClientRect();
+      const nx = Math.max(12, Math.min(window.innerWidth - r.width - 12, e.clientX - drag.offX));
+      const ny = Math.max(12, Math.min(window.innerHeight - r.height - 12, e.clientY - drag.offY));
+      el.style.left = nx + 'px';
+      el.style.top = ny + 'px';
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+    });
+    handleEl.addEventListener('pointerup', e => {
+      if (!drag.active) return;
+      const wasMoved = drag.moved;
+      drag.active = false;
+      document.body.style.userSelect = '';
+      try { handleEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (wasMoved) {
+        el.classList.remove('is-dragging');
+        commitAnchorFromRect(el.getBoundingClientRect());
+        setTimeout(() => { drag.moved = false; }, 0);
+      } else if (onClickIfNotDragged) {
+        onClickIfNotDragged();
+      }
+    });
+    handleEl.addEventListener('dblclick', e => {
+      if (e.target.closest('button')) return;
+      resetPosition();
+    });
+  }
+
+  function setMode(nextMode) {
+    if (mode === nextMode) return;
+    mode = nextMode;
+    el.setAttribute('data-mode', mode);
+    document.getElementById('piko-level2').classList.toggle('open', mode === 'expanded');
+    el.classList.remove('mode-morphing');
+    void el.offsetWidth;
+    el.classList.add('mode-morphing');
+    // Re-apply EXACT saved anchor (collapsing always lands back at original pixel!)
+    applyAnchor(true);
+  }
+
+  function updateSpriteAndLine(sprite, text) {
+    ['piko-l1-canvas', 'piko-l2-canvas', 'piko-mini-canvas'].forEach(id => {
+      const c = document.getElementById(id);
+      if (!c) return;
+      drawPiko(c, sprite);
+      c.classList.remove('piko-expr-morph');
+      void c.offsetWidth;
+      c.classList.add('piko-expr-morph');
+    });
+    if (text) {
+      const t = document.getElementById('piko-l1-title');
+      if (t && t.textContent !== text) {
+        t.textContent = text;
+        t.classList.remove('piko-line-swap');
+        void t.offsetWidth;
+        t.classList.add('piko-line-swap');
+      }
+    }
+  }
+
+  function notifyRoute(ctx) {
+    if (!ctx) return;
+    const lbl = document.getElementById('piko-ctx-label');
+    if (lbl && ctx.label) lbl.textContent = ctx.label;
+    // Never interrupt an active running AI task!
+    if (taskRunning) return;
+    updateSpriteAndLine(ctx.sprite || 'idle', ctx.hint);
+  }
+
+  function resetPosition() {
+    anchor = { ...DEFAULT_ANCHOR };
+    saveAnchor();
+    applyAnchor(true);
+    showToast('已將 Piko Agent 還原至右下角預設位置');
+  }
+
+  bindDragHandle(document.getElementById('piko-drag-handle'));
+  bindDragHandle(document.getElementById('piko-l2-drag'));
+  bindDragHandle(document.getElementById('piko-mini-dock'), () => setMode('compact'));
+  document.getElementById('piko-l1-click').addEventListener('click', () => {
+    if (!drag.moved) setMode('expanded');
+  });
+  window.addEventListener('resize', () => applyAnchor(true));
+  applyAnchor(false);
+
+  return {
+    setMode,
+    notifyRoute,
+    resetPosition,
+    applyAnchor,
+    setExpression: updateSpriteAndLine,
+    setTaskRunning: v => {
+      taskRunning = Boolean(v);
+      const badge = document.getElementById('piko-mini-badge');
+      if (badge) badge.style.display = taskRunning ? 'block' : 'none';
+    },
+    setMiniBadge: txt => {
+      const badge = document.getElementById('piko-mini-badge');
+      if (badge) badge.textContent = txt;
+    },
+  };
+})();
+window.PikoAgent = PikoAgent;
 
 function togglePikoExpand(open) {
-  document.getElementById('piko-level1').style.display = open ? 'none' : 'block';
-  document.getElementById('piko-level2').classList.toggle('open', open);
+  PikoAgent.setMode(open ? 'expanded' : 'compact');
 }
 function toggleTaskSteps() {
   const steps = document.getElementById('piko-task-steps');
@@ -2379,11 +2635,10 @@ function toggleTaskSteps() {
   const hidden = steps.style.display === 'none';
   steps.style.display = hidden ? 'flex' : 'none';
   chev.classList.toggle('collapsed', !hidden);
+  PikoAgent.applyAnchor(true);
 }
 function setPikoState(state, text) {
-  drawPiko(document.getElementById('piko-l1-canvas'), state);
-  drawPiko(document.getElementById('piko-l2-canvas'), state);
-  if (text) document.getElementById('piko-l1-title').textContent = text;
+  PikoAgent.setExpression(state, text);
 }
 
 // Build 16-block pixel progress bars
@@ -2394,20 +2649,22 @@ function setPikoState(state, text) {
 let pikoTaskTimer = null;
 function startPikoDualTask(title, steps, onComplete) {
   stopPikoTask(true);
+  PikoAgent.setTaskRunning(true);
   let sec = 0, stepIdx = 0;
   document.getElementById('piko-task-card').style.display = 'flex';
   document.getElementById('piko-task-title').textContent = title;
   document.getElementById('piko-l1-bar').style.display = 'flex';
   document.getElementById('piko-l1-pct').style.display = 'inline';
   document.getElementById('piko-stop-btn').style.display = 'grid';
-  drawPiko(document.getElementById('piko-l1-canvas'), 'forge');
-  drawPiko(document.getElementById('piko-l2-canvas'), 'forge');
+  document.getElementById('piko-chat-body').scrollTop = 0;
+  PikoAgent.setExpression('forge');
 
   const renderTask = () => {
     const pct = Math.min(100, Math.round(((stepIdx + 0.5) / steps.length) * 100));
     const tStr = `00:${String(sec).padStart(2, '0')}`;
     document.getElementById('piko-tab-timer').textContent = tStr;
     document.getElementById('piko-l1-pct').textContent = pct + '%';
+    PikoAgent.setMiniBadge(pct + '%');
     document.getElementById('piko-l1-title').textContent = steps[Math.min(stepIdx, steps.length - 1)];
     document.getElementById('piko-l1-sub').textContent = `STEP ${Math.min(stepIdx + 1, steps.length)}/${steps.length} · 進行中`;
     document.getElementById('piko-task-meta').textContent = `${pct}%  ${tStr}`;
@@ -2425,12 +2682,14 @@ function startPikoDualTask(title, steps, onComplete) {
   };
 
   renderTask();
+  PikoAgent.applyAnchor(true);
   pikoTaskTimer = setInterval(() => {
     sec++;
     if (sec % 2 === 0) stepIdx++;
     if (stepIdx >= steps.length) {
       clearInterval(pikoTaskTimer);
       pikoTaskTimer = null;
+      PikoAgent.setTaskRunning(false);
       const tStr = `00:${String(sec).padStart(2, '0')}`;
       document.getElementById('piko-tab-timer').textContent = `DONE · ${tStr}`;
       document.getElementById('piko-tab-dot').className = 'px-dot green';
@@ -2443,8 +2702,7 @@ function startPikoDualTask(title, steps, onComplete) {
       document.getElementById('piko-task-steps').innerHTML = steps.map((s, i) =>
         `<div class="claude-step done"><span><span style="color:#4ADE80;">■</span> ${s}</span><span class="doto">DONE</span></div>`
       ).join('');
-      drawPiko(document.getElementById('piko-l1-canvas'), 'seal');
-      drawPiko(document.getElementById('piko-l2-canvas'), 'seal');
+      PikoAgent.setExpression('seal');
       if (onComplete) onComplete();
     } else {
       renderTask();
@@ -2454,6 +2712,7 @@ function startPikoDualTask(title, steps, onComplete) {
 
 function stopPikoTask(silent = false) {
   if (pikoTaskTimer) { clearInterval(pikoTaskTimer); pikoTaskTimer = null; }
+  PikoAgent.setTaskRunning(false);
   document.getElementById('piko-stop-btn').style.display = 'none';
   if (!silent) {
     document.getElementById('piko-tab-timer').textContent = 'READY';
@@ -2495,7 +2754,7 @@ function sendPikoMsg() {
   const body = document.getElementById('piko-chat-body');
   body.insertAdjacentHTML('beforeend', `<div style="align-self:flex-end;background:#252B3B;color:#fff;padding:7px 11px;border-radius:4px;font-size:12px;">${txt}</div>`);
   setTimeout(() => {
-    body.insertAdjacentHTML('beforeend', `<div style="background:#0D0F14;border:1px solid #262B38;padding:8px 11px;border-radius:4px;font-size:12px;line-height:1.5;" class="pixel-cn">收到！「${txt}」已記低，你可以隨時拉住我頂欄將我擺去畫面隔離，唔會阻住你操作主畫面～</div>`);
+    body.insertAdjacentHTML('beforeend', `<div style="background:#0D0F14;border:1px solid #262B38;padding:8px 11px;border-radius:4px;font-size:12px;line-height:1.5;" class="pixel-cn">已收到「${txt}」。我常駐於獨立懸浮層，你可以隨時拖曳我至畫面任何角落，不會阻擋你操作主畫面。</div>`);
     body.scrollTop = body.scrollHeight;
   }, 320);
 }
