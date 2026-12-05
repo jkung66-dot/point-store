@@ -1001,7 +1001,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
     <div class="login-card-pts">
       <div style="display:inline-flex;align-items:center;gap:10px;background:var(--sub);border:1px solid var(--border);border-radius:999px;padding:7px 16px 7px 10px;align-self:flex-start;">
         <canvas class="piko-sprite piko-bob" data-piko="idle" width="26" height="26"></canvas>
-        <span style="font-size:12.5px;font-weight:700;color:var(--ink);">Piko Agent：顯卡就緒，隨時可以開工！</span>
+        <span style="font-size:12.5px;font-weight:700;color:var(--ink);">Piko Foundry Agent：顯卡就緒，隨時可以開工！</span>
       </div>
 
       <div>
@@ -1051,7 +1051,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
     <div style="width:100%;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;margin-top:4px;">
       <div style="display:flex;align-items:center;gap:8px;color:var(--muted);">
         <div class="dot-logo" data-logo="T" style="width:14px;height:14px;gap:1.5px;"></div>
-        <span id="loader-status">正在啟動 Piko Agent 小助手並檢查電腦硬體...</span>
+        <span id="loader-status">正在啟動 Piko Foundry Agent 並檢查電腦硬體...</span>
       </div>
       <span class="mono" style="font-weight:700;color:var(--cobalt);" id="loader-pct">0%</span>
     </div>
@@ -1637,7 +1637,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
 <!-- ==================== INDEPENDENT PERSISTENT FLOATING OVERLAY: PIKO AGENT ==================== -->
 <div id="piko-floating" data-mode="compact" style="display:none;">
   <!-- MODE 0: Minimized 64x64 Persistent Pixel Dock -->
-  <div class="piko-minimized-dock" id="piko-mini-dock" title="拖曳移動位置 · 點擊展開 Piko Agent 小助手（雙擊抓手還原預設位置）">
+  <div class="piko-minimized-dock" id="piko-mini-dock" title="拖曳移動位置 · 點擊展開 Piko Foundry Agent（雙擊抓手還原預設位置）">
     <div class="piko-minimized-inner">
       <span class="corner-px" style="position:absolute;top:4px;right:4px;width:5px;height:5px;background:var(--cobalt);"></span>
       <canvas class="piko-sprite piko-bob" id="piko-mini-canvas" data-piko="idle" width="40" height="40"></canvas>
@@ -1650,7 +1650,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
       <div class="rpg-tab" id="piko-drag-handle" title="按住拖曳至畫面任何位置 · 雙擊還原右下角">
         <span class="px-grip"><i></i><i></i><i></i><i></i><i></i><i></i></span>
         <span class="px-dot pulse" id="piko-tab-dot"></span>
-        <span>Piko Agent 小助手</span>
+        <span>Piko Foundry Agent</span>
         <span class="doto" style="font-size:13px;color:#7CA4FF;" id="piko-tab-timer">READY</span>
       </div>
       <button id="piko-min-btn" onclick="event.stopPropagation();PikoAgent.setMode('minimized')" title="縮小成頭像徽章" style="margin-right:6px;margin-bottom:4px;background:#1B1E26;border:1px solid #2E3546;color:#9BA3B4;border-radius:4px;width:22px;height:20px;font-size:11px;display:grid;place-items:center;">—</button>
@@ -1689,8 +1689,8 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
                 <canvas class="piko-sprite" id="piko-l2-canvas" data-piko="forge" width="28" height="28"></canvas>
               </div>
               <div>
-                <div style="font-size:13px;font-weight:700;">Piko Agent 小助手</div>
-                <div class="doto" style="font-size:10px;color:#8E96A8;">OVERLAY AGENT · LOCAL AI</div>
+                <div style="font-size:13px;font-weight:700;">Piko Foundry Agent</div>
+                <div class="doto" style="font-size:10px;color:#8E96A8;">FOUNDRY MODE · OVERLAY AGENT</div>
               </div>
             </div>
             <button style="background:#0D0F14;border:1px solid #2B3140;border-radius:4px;padding:4px 10px;font-size:11px;font-weight:700;color:#E5E9F0;" onclick="event.stopPropagation();PikoAgent.setMode('compact')">收合 —</button>
@@ -1718,7 +1718,7 @@ button:active:not(:disabled) { transform: scale(0.965) translateY(1px); }
             </div>
 
             <div style="background:#0D0F14;border:1px solid #262B38;border-radius:4px;padding:10px 12px;font-size:12px;line-height:1.6;" class="pixel-cn">
-              你好 Alex！我是常駐於畫面頂層的獨立 AI 小助手，切換任何頁面我都會留在原位陪伴操作。點選下方快捷指令立即開始：
+              你好 Alex！我是常駐於畫面頂層的 Piko Foundry Agent，切換任何頁面都會留在原位協助訓練與封裝。點選下方快捷指令立即開始：
             </div>
 
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
@@ -1878,7 +1878,7 @@ function startLoginFlow() {
   const pct = document.getElementById('loader-pct');
   const st = document.getElementById('loader-status');
   const msgs = [
-    '正在啟動 Piko Agent 小助手並檢查電腦硬體...',
+    '正在啟動 Piko Foundry Agent 並檢查電腦硬體...',
     '正在偵測 RTX 4060 顯卡與 12 GB 記憶體...',
     '正在同步 Point Store 安全數據包目錄...',
     '正在載入本機 3D 出世紙驗證模組...',
@@ -2662,7 +2662,7 @@ const PikoAgent = (() => {
     anchor = { ...DEFAULT_ANCHOR };
     saveAnchor();
     applyAnchor(true);
-    showToast('已將 Piko Agent 還原至右下角預設位置');
+    showToast('已將 Piko Foundry Agent 還原至右下角預設位置');
   }
 
   bindDragHandle(document.getElementById('piko-drag-handle'));

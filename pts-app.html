@@ -1542,12 +1542,12 @@ const state = {
 
 // Page-specific RPG Buddy Context
 const PAGE_BUDDY = {
-  library:   { sprite: 'happy',   speaker: 'Piko Agent 小助手',         line: '4 個項目都沒問題，隨時找我幫忙！', red: false },
-  convert:   { sprite: 'scan',    speaker: 'Piko Agent 小助手 · 轉換中', line: '選好檔案按開始，我會幫你逐項檢查並建立！', red: true },
-  safety:    { sprite: 'alert',   speaker: 'Piko Agent 小助手 · 提醒',   line: '這個檔案不是 UTF-8，另存成 UTF-8 再試一次就好！', red: true },
-  store:     { sprite: 'explore', speaker: 'Piko Agent 小助手 · 商店導覽', line: '這裡有官方整理好的資料包，開放後就能直接帶回家！', red: false },
-  community: { sprite: 'welcome', speaker: 'Piko Agent 小助手 · 社群',   line: '點任一張卡片，就能先試閱前 20 行內容！', red: false },
-  settings:  { sprite: 'idle',    speaker: 'Piko Agent 小助手 · 設定',   line: '想換深色模式或改資料夾，直接點右邊就能搞定！', red: false },
+  library:   { sprite: 'happy',   speaker: 'Piko Point Agent',         line: '4 個項目都沒問題，隨時找我幫忙！', red: false },
+  convert:   { sprite: 'scan',    speaker: 'Piko Point Agent · 轉換中', line: '選好檔案按開始，我會幫你逐項檢查並建立！', red: true },
+  safety:    { sprite: 'alert',   speaker: 'Piko Point Agent · 提醒',   line: '這個檔案不是 UTF-8，另存成 UTF-8 再試一次就好！', red: true },
+  store:     { sprite: 'explore', speaker: 'Piko Point Agent · 商店導覽', line: '這裡有官方整理好的資料包，開放後就能直接帶回家！', red: false },
+  community: { sprite: 'welcome', speaker: 'Piko Point Agent · 社群',   line: '點任一張卡片，就能先試閱前 20 行內容！', red: false },
+  settings:  { sprite: 'idle',    speaker: 'Piko Point Agent · 設定',   line: '想換深色模式或改資料夾，直接點右邊就能搞定！', red: false },
 };
 
 // =========================================================================
@@ -1585,7 +1585,7 @@ function enterApp(name, email) {
   const stages = [
     { step: 3,  pct: 25,  text: '正在讀取 Point 資料庫…', sprite: 'pack' },
     { step: 7,  pct: 58,  text: '核對目錄與安全狀態…', sprite: 'scan' },
-    { step: 10, pct: 84,  text: '喚醒 Piko Agent 小助手…', sprite: 'welcome' },
+    { step: 10, pct: 84,  text: '喚醒 Piko Point Agent…', sprite: 'welcome' },
     { step: 12, pct: 100, text: '準備完成！', sprite: 'happy' },
   ];
   stages.forEach((st, idx) => {
@@ -2889,7 +2889,7 @@ const PikoAgent = (() => {
     root.setAttribute('data-mode', mode);
     root.innerHTML = `
       <!-- MODE 0: MINIMIZED 64x64 FLOATING PIXEL BADGE -->
-      <div class="buddy-idle-dock pts-piko-minimized pts-drag-handle" id="pts-piko-mini" title="拖曳移動位置 · 點擊展開 Piko Agent 小助手（雙擊還原右下角）">
+      <div class="buddy-idle-dock pts-piko-minimized pts-drag-handle" id="pts-piko-mini" title="拖曳移動位置 · 點擊展開 Piko Point Agent（雙擊還原右下角）">
         <div class="buddy-idle-inner">
           <div class="buddy-sprite-wrap" id="pts-piko-mini-sprite" style="width:42px;height:42px;">${BUDDY_SVGS.idle}</div>
           <span class="pixel-led" id="pts-piko-mini-led"></span>
@@ -2902,7 +2902,7 @@ const PikoAgent = (() => {
         <div class="rpg-nameplate font-rpg pts-drag-handle" id="pts-piko-tab-drag" title="按住拖曳至畫面任何位置 · 雙擊還原右下角">
           ${gripHtml}
           <span id="pts-piko-tab-dot" style="width:5px;height:5px;background:var(--status-pass);display:inline-block;"></span>
-          <span>Piko Agent 小助手</span>
+          <span>Piko Point Agent</span>
           <span class="font-dot" id="pts-piko-tab-timer" style="color:#FF6B63;font-size:12px;display:none;"></span>
         </div>
         <button class="rpg-close" onclick="event.stopPropagation();PikoAgent.setMode('minimized')" title="縮小成頭像徽章">—</button>
@@ -2932,8 +2932,8 @@ const PikoAgent = (() => {
             <span class="pts-px-grip" style="opacity:0.55;"><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <div class="buddy-icon-box" id="pts-piko-l2-sprite" style="width:34px;height:34px;border-radius:8px;background:var(--surface-subtle);padding:3px;">${BUDDY_SVGS.idle}</div>
             <div>
-              <div style="font-weight:700;font-size:13.5px;">Piko Agent 小助手</div>
-              <div class="font-dot" style="font-size:10px;color:var(--text-secondary);">OVERLAY AGENT · POINT STORE</div>
+              <div style="font-weight:700;font-size:13.5px;">Piko Point Agent</div>
+              <div class="font-dot" style="font-size:10px;color:var(--text-secondary);">POINT MODE · OVERLAY AGENT</div>
             </div>
           </div>
           <button class="btn btn-sec btn-sm" style="border-radius:6px;padding:4px 10px;" onclick="event.stopPropagation();PikoAgent.setMode('compact')">收合 —</button>
@@ -3118,7 +3118,7 @@ const PikoAgent = (() => {
     anchor = { ...DEFAULT_ANCHOR };
     saveAnchor();
     applyAnchor(true);
-    toast('已將 Piko Agent 還原至右下角預設位置');
+    toast('已將 Piko Point Agent 還原至右下角預設位置');
   }
 
   return { mountOnce, setMode, notifyRoute, renderChatMessages, patchTaskUI, resetPosition, applyAnchor };
